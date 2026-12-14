@@ -54,21 +54,25 @@
   </div>
   <footer id="foot"></footer>
 </main>
+<!-- Fill in this JSON (valid JSON only; write every "<" inside text as \u003c). It is parsed as data, never run. -->
+<script type="application/json" id="data">
+{
+  "title": "Video title",
+  "channel": "Channel name",
+  "url": "https://www.youtube.com/watch?v=VIDEO_ID",
+  "comments": 0,
+  "fetched": "YYYY-MM-DD",
+  "verdict": "One plain sentence: what viewers think.",
+  "themes": [ { "name": "Theme", "likes": 0, "quote": "Short quote", "quoteLikes": 0 } ],
+  "moments": [ { "time": "0:00", "seconds": 0, "mentions": 0, "quote": "Short quote" } ],
+  "top": [ { "likes": 0, "text": "Most liked comment" } ],
+  "requests": [ { "text": "A request", "likes": 0 } ]
+}
+</script>
 <script>
-// Fill this object, then open the file in a browser. All text is rendered as plain text (never as HTML).
-const DATA = {
-  title: "Video title",
-  channel: "Channel name",
-  url: "https://www.youtube.com/watch?v=VIDEO_ID",
-  comments: 0,
-  fetched: "YYYY-MM-DD",
-  verdict: "One plain sentence: what viewers think.",
-  themes: [ { name: "Theme", likes: 0, quote: "Short quote", quoteLikes: 0 } ],
-  moments: [ { time: "0:00", seconds: 0, mentions: 0, quote: "Short quote" } ],
-  top: [ { likes: 0, text: "Most liked comment" } ],
-  requests: [ { text: "A request", likes: 0 } ]
-};
-
+// All text is rendered with textContent (never as HTML); links only go to youtube.com/watch.
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const list = v => Array.isArray(v) ? v : [];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
 const n = v => Number(v || 0).toLocaleString();
 const safeUrl = u => /^https:\/\/(www\.)?youtube\.com\/watch\?v=[\w-]{11}$/.test(u || "") ? u : null;
@@ -78,8 +82,8 @@ document.getElementById("sub").textContent = DATA.channel;
 document.getElementById("count").textContent = n(DATA.comments);
 document.getElementById("verdict").textContent = DATA.verdict;
 
-const max = Math.max(1, ...DATA.themes.map(t => t.likes || 0));
-for (const t of DATA.themes) {
+const max = Math.max(1, ...list(DATA.themes).map(t => t.likes || 0));
+for (const t of list(DATA.themes)) {
   const d = el("div", "theme"), row = el("div", "row");
   row.append(el("span", null, t.name), el("span", null, n(t.likes) + " likes"));
   const track = el("div", "track"), fill = el("div", "fill");
@@ -89,7 +93,7 @@ for (const t of DATA.themes) {
   document.getElementById("themes").append(d);
 }
 const base = safeUrl(DATA.url);
-for (const m of DATA.moments) {
+for (const m of list(DATA.moments)) {
   const d = el("div", "moment");
   const time = el(base ? "a" : "span", "time", m.time);
   if (base) { time.href = base + "&t=" + (parseInt(m.seconds, 10) || 0) + "s"; time.target = "_blank"; time.rel = "noopener noreferrer"; }
@@ -98,12 +102,12 @@ for (const m of DATA.moments) {
   d.append(time, body);
   document.getElementById("moments").append(d);
 }
-for (const c of DATA.top) {
+for (const c of list(DATA.top)) {
   const b = el("blockquote", null, c.text);
   b.append(el("span", "likes", n(c.likes) + " likes"));
   document.getElementById("top").append(b);
 }
-for (const r of DATA.requests) document.getElementById("requests").append(el("span", "chip", r.text + " · " + n(r.likes)));
+for (const r of list(DATA.requests)) document.getElementById("requests").append(el("span", "chip", r.text + " · " + n(r.likes)));
 document.getElementById("foot").textContent = "Public comments, fetched " + DATA.fetched + ". Made with youtube-comments-skill.";
 </script>
 </body>

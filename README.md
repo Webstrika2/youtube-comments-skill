@@ -44,7 +44,7 @@ One comment per line, likes first, replies under their parent, most liked on top
 
 **Any agent that reads skills (Claude Code, Codex, Cursor, Gemini CLI...):** copy the `skills/youtube-comments` folder into your agent's skills folder (for Claude Code: `~/.claude/skills/`). The skill downloads its binary on first use and checks its SHA-256.
 
-**Just the CLI:** grab the file for your system from [Releases](https://github.com/Webstrika2/youtube-comments-skill/releases) (one file, nothing to install), or build it: `cargo install --git https://github.com/Webstrika2/youtube-comments-skill --tag v0.1.0`.
+**Just the CLI:** grab the file for your system from [Releases](https://github.com/Webstrika2/youtube-comments-skill/releases) (one file, nothing to install), or build it: `cargo install --locked --git https://github.com/Webstrika2/youtube-comments-skill --tag v0.1.0`.
 
 ## Things to ask
 
@@ -62,7 +62,7 @@ One comment per line, likes first, replies under their parent, most liked on top
 | | |
 |---|---|
 | **AI-ready text** (`--format llm`) | threads, likes, creator hearts and replies, no ids or usernames |
-| **Obsidian / Markdown note** (`--format md`) | YAML frontmatter (title, channel, url, count, date, tags), a *Moments viewers quote* table with clickable timestamps, all threads. Comment text is escaped so it can't become links, images or embeds |
+| **Obsidian / Markdown note** (`--format md`) | YAML frontmatter (title, channel, url, count, date, tags), a *Moments viewers quote* table with clickable timestamps, all threads. Comment text is escaped so it can't become images, HTML, embeds or wikilinks |
 | **Full data** (`--format jsonl`) | every field: comment id, author, channel id, text, likes, reply count, reply flag, time, heart, creator |
 | **Moments viewers quote** | finds timestamps like `3:44` inside comments and ranks the moments people cite |
 | **Analysis playbook** | the skill teaches the agent to rank themes by likes, quote with proof and list questions and requests |

@@ -80,7 +80,9 @@ fn run() -> Result<(), String> {
     };
     let out = out.unwrap_or(format!("{id}.{ext}"));
 
-    let file = std::fs::File::create(&out).map_err(|e| format!("cannot write {out}: {e}"))?;
+    // Write beside the target and rename at the end, so a failed run never empties an existing file.
+    let part = format!("{out}.part");
+    let file = std::fs::File::create(&part).map_err(|e| format!("cannot write {part}: {e}"))?;
     let mut w = BufWriter::new(file);
     let (mut rows, mut n, mut replies) = (Vec::new(), 0usize, 0usize);
     let meta = download(&id, sort, |c| {
@@ -95,13 +97,23 @@ fn run() -> Result<(), String> {
             rows.push(c);
         }
         true
-    })?;
+    });
+    let meta = match meta {
+        Ok(m) => m,
+        Err(e) => {
+            drop(w);
+            let _ = std::fs::remove_file(&part);
+            return Err(e);
+        }
+    };
     let text = match format {
         "md" => markdown(&meta, &rows, &today()),
         "llm" => llm_text(&meta, &rows),
         _ => String::new(),
     };
-    w.write_all(text.as_bytes()).and_then(|_| w.flush()).map_err(|e| format!("cannot write {out}: {e}"))?;
+    w.write_all(text.as_bytes()).and_then(|_| w.flush()).map_err(|e| format!("cannot write {part}: {e}"))?;
+    drop(w);
+    std::fs::rename(&part, &out).map_err(|e| format!("cannot write {out}: {e}"))?;
     println!("{id}: {n} comments ({} threads, {replies} replies) -> {out}", n - replies);
     Ok(())
 }
@@ -163,7 +175,7 @@ fn all<'a>(v: &'a Value, key: &str) -> Vec<&'a Value> {
 fn post(agent: &ureq::Agent, cfg: &Value, endpoint: &Value) -> Result<Value, String> {
     let api = endpoint["commandMetadata"]["webCommandMetadata"]["apiUrl"].as_str().unwrap_or("/youtubei/v1/next");
     if !api.starts_with("/youtubei/") {
-        return Err(format!("unexpected endpoint {api}"));
+        return Err(format!("unexpected endpoint {api:?}"));
     }
     let token = endpoint["continuationCommand"]["token"].as_str().ok_or("continuation without token")?;
     let body = json!({ "context": cfg["INNERTUBE_CONTEXT"], "continuation": token }).to_string();
@@ -208,8 +220,8 @@ fn download(id: &str, sort: usize, mut emit: impl FnMut(Value) -> bool) -> Resul
     let details = json_after(&html, "ytInitialPlayerResponse").map(|p| p["videoDetails"].clone()).unwrap_or_default();
     let meta = Meta {
         id: id.to_string(),
-        title: details["title"].as_str().unwrap_or(id).to_string(),
-        channel: details["author"].as_str().unwrap_or("").to_string(),
+        title: one_line(details["title"].as_str().unwrap_or(id)),
+        channel: one_line(details["author"].as_str().unwrap_or("")),
         sort: if sort == 0 { "top" } else { "new" },
     };
 
@@ -235,7 +247,16 @@ fn download(id: &str, sort: usize, mut emit: impl FnMut(Value) -> bool) -> Resul
 
     // Pages of top-level comments go before reply threads, so --limit keeps the most liked comments.
     let (mut pages, mut threads) = (VecDeque::from([start]), VecDeque::new());
+    // Never fetch the same continuation twice, and stop after a hard cap (about 400k comments).
+    let (mut seen, mut requests) = (std::collections::HashSet::new(), 0u32);
     while let Some(ep) = pages.pop_front().or_else(|| threads.pop_front()) {
+        if !seen.insert(ep["continuationCommand"]["token"].as_str().unwrap_or("").to_string()) {
+            continue;
+        }
+        requests += 1;
+        if requests > 20_000 {
+            return Err("stopped after 20,000 requests; use --limit".into());
+        }
         let resp = post(&agent, &cfg, &ep)?;
         if let Some(err) = all(&resp, "externalErrorMessage").first() {
             return Err(format!("YouTube error: {err}"));
@@ -300,8 +321,12 @@ fn count(s: &str) -> u64 {
     num.trim().parse::<f64>().map_or(0, |n| (n * mult).round() as u64)
 }
 
+fn one_line(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 fn text(r: &Value) -> String {
-    r["text"].as_str().unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ")
+    one_line(r["text"].as_str().unwrap_or(""))
 }
 
 /// Top-level comments sorted by likes, each with its replies; plus replies whose parent is not in the set.
@@ -406,7 +431,7 @@ fn llm_text(meta: &Meta, rows: &[Value]) -> String {
 fn md_escape(s: &str) -> String {
     let mut o = String::with_capacity(s.len());
     for c in s.chars() {
-        if "\\`*_[]<>()#|!$~=%{}".contains(c) {
+        if "\\`*_[]<>()#|!$~=%{}:".contains(c) {
             o.push('\\');
         }
         o.push(c);
@@ -536,8 +561,10 @@ mod tests {
         let evil = vec![json!({"cid":"a","text":"![x](http://track.example/p.png) <img src=x> [[Secret]] `rm`","likes":3,"heart":false,"creator":false,"reply":false})];
         let m = markdown(&meta(), &evil, "2026-01-01");
         assert!(m.starts_with("---\ntitle: \"Comments: T\"\n"), "{m}");
-        assert!(m.contains("- **3** \\!\\[x\\]\\(http://track.example/p.png\\) \\<img src\\=x\\> \\[\\[Secret\\]\\] \\`rm\\`\n"), "{m}");
+        assert!(m.contains("- **3** \\!\\[x\\]\\(http\\://track.example/p.png\\) \\<img src\\=x\\> \\[\\[Secret\\]\\] \\`rm\\`\n"), "{m}");
         assert!(!m.contains("![x]("));
+        let link = markdown(&meta(), &[json!({"cid":"a","text":"go to https://evil.example now","likes":0,"heart":false,"creator":false,"reply":false})], "2026-01-01");
+        assert!(link.contains("https\\://evil.example") && !link.contains("https://evil"), "{link}");
     }
 
     #[test]
