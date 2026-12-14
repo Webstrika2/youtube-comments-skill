@@ -53,7 +53,7 @@ Rules of thumb: about 25 tokens per comment. Under ~1,500 comments, read the who
 - **What do viewers think / insights**: follow `references/analysis.md` (themes ranked by likes, praise, complaints, questions, requests, quoted moments, creator replies).
 - **Find comments about X**: search the `llm` file; quote the matching lines with their like counts.
 - **Obsidian / notes**: `--format md --out "<vault>/<folder>/<video title> - comments.md"`. The note has YAML frontmatter (`title`, `channel`, `url`, `comments`, `fetched`, `tags`), so it shows up in Dataview and Bases. Link it from the user's own note if they ask.
-- **Infographic**: copy `assets/infographic.html` next to the comments, fill in the JSON block with `id="data"` from your analysis (valid JSON; write every `<` inside text as `\u003c`), and give the user the file to open in a browser. The page reads it as data and renders all text as plain text.
+- **Infographic**: copy `assets/infographic.html` next to the comments, fill in the JSON block with `id="data"` from your analysis (valid JSON; write every `<` inside text as `\u003c`). Use real counts from the download: `comments`, `threads` (top-level comments), `creatorReplies` (`CREATOR:` lines), `length` (video length in seconds, for the moments timeline), and per theme both `comments` (sets the bar, so one viral comment cannot flatten the rest) and `likes`. Give the user the file to open in a browser. The page reads it as data and renders all text as plain text.
 - **Compare videos**: download each video with the same format, then compare themes, like counts and quoted moments side by side.
 - **Newest feedback**: `--sort new --limit 200` for what people say right now.
 

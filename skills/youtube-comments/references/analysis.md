@@ -15,7 +15,7 @@ Goal: tell the user what viewers actually think, with proof, in a page they can 
 4. Read the creator's own replies (`CREATOR:`) and which comments got a `♥`: they show what the channel already engages with.
 
 ## Weigh
-- Rank themes by the total likes of their comments, not by how many comments mention them.
+- Rank themes by the total likes of their comments, and report how many comments mention each: likes show agreement, counts show how often it comes up.
 - A timestamp quoted by many viewers is a moment worth clipping or repeating.
 - Note disagreements: a liked complaint under a liked praise is a real split.
 
