@@ -3,70 +3,635 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What viewers think</title>
+<title>Audience Intelligence · YouTube Comments</title>
 <style>
-  :root { --bg:#0e0e11; --card:#17171c; --ink:#f3f3f5; --mute:#9898a4; --line:#26262e; --accent:#ff3b30; --accent2:#ffb020; }
-  @media (prefers-color-scheme: light) { :root { --bg:#f5f4f0; --card:#fff; --ink:#151518; --mute:#686872; --line:#e5e3dd; } }
+  :root {
+    --page-bg: #080808;
+    --surface: #0f0f0f;
+    --surface-2: #181818;
+    --surface-3: #222222;
+    --chip-bg: #272727;
+    --chip-hover: #3a3a3a;
+    --chip-active-bg: #f1f1f1;
+    --chip-active-ink: #0f0f0f;
+    --ink: #f1f1f1;
+    --ink-2: #aaaaaa;
+    --ink-3: #717171;
+    --line: #272727;
+    --yt-red: #ff0033;
+    --yt-blue: #3ea6ff;
+    --creator-bg: #888888;
+    --creator-ink: #0f0f0f;
+    --heat-base: #2c2c2c;
+    --heat-hot: #9e9e9e;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --page-bg: #f2f2f2;
+      --surface: #ffffff;
+      --surface-2: #f8f8f8;
+      --surface-3: #eeeeee;
+      --chip-bg: #f2f2f2;
+      --chip-hover: #e5e5e5;
+      --chip-active-bg: #0f0f0f;
+      --chip-active-ink: #ffffff;
+      --ink: #0f0f0f;
+      --ink-2: #606060;
+      --ink-3: #888888;
+      --line: #e5e5e5;
+      --yt-red: #ff0033;
+      --yt-blue: #065fd4;
+      --creator-bg: #606060;
+      --creator-ink: #ffffff;
+      --heat-base: #d9d9d9;
+      --heat-hot: #606060;
+    }
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 44px 28px 56px; }
-  .kicker { color:var(--accent); font-weight:800; letter-spacing:.14em; text-transform:uppercase; font-size:12px; }
-  h1 { font-size: clamp(30px, 4.6vw, 52px); line-height:1.05; margin:8px 0 6px; letter-spacing:-.02em; }
-  .sub { color:var(--mute); }
-  .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin:26px 0 30px; }
-  .tile { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
-  .tile b { display:block; font-size:30px; line-height:1.1; font-variant-numeric: tabular-nums; letter-spacing:-.01em; }
-  .tile span { color:var(--mute); font-size:13px; }
-  .hero { position:relative; background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--card)), var(--card) 70%); border:1px solid var(--line); border-radius:20px; padding:30px 32px 26px; margin-bottom:16px; }
-  .hero .mark { position:absolute; top:-6px; left:20px; font:900 120px/1 Georgia, serif; color:var(--accent); opacity:.35; }
-  .hero p { position:relative; margin-top:34px !important; font-size: clamp(20px, 2.6vw, 30px); line-height:1.25; font-weight:650; margin:0 0 14px; max-width: 34ch; }
-  .hero .who { color:var(--mute); font-size:14px; }
-  .hero .who b { color:var(--ink); font-size:18px; }
-  .verdict { font-size:19px; margin:22px 0 26px; max-width: 60ch; color:var(--ink); }
-  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-  section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px 22px; }
-  .wide { grid-column: 1 / -1; }
-  h2 { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--mute); margin:0 0 16px; }
-  .theme { margin-bottom:16px; }
-  .theme .row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-weight:650; }
-  .theme .row span:first-child { flex:1; min-width:0; }
-  .theme .row span:last-child { color:var(--mute); font-weight:500; font-size:14px; white-space:nowrap; }
-  .track { height:10px; background:var(--line); border-radius:99px; margin:7px 0 6px; overflow:hidden; }
-  .fill { height:100%; border-radius:99px; background:linear-gradient(90deg, var(--accent), var(--accent2)); }
-  .q { color:var(--mute); font-size:14px; }
-  .timeline { position:relative; height:72px; margin:8px 14px 6px; }
-  .timeline .rail { position:absolute; left:0; right:0; top:30px; height:4px; border-radius:99px; background:var(--line); }
-  .timeline .dot { position:absolute; top:32px; transform:translate(-50%, -50%); border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); text-decoration:none; }
-  .timeline .lab { position:absolute; top:46px; transform:translateX(-50%); font-size:12px; color:var(--mute); font-variant-numeric: tabular-nums; white-space:nowrap; }
-    .moment { display:flex; gap:14px; padding:10px 0; border-top:1px solid var(--line); }
-  .time { font-weight:800; color:var(--accent); min-width:58px; font-variant-numeric: tabular-nums; text-decoration:none; }
-  blockquote { margin:0 0 10px; padding:12px 14px; border-left:3px solid var(--accent); background:var(--bg); border-radius:0 12px 12px 0; }
-  blockquote .likes { display:block; color:var(--mute); font-size:13px; margin-top:4px; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; }
-  .chip { border:1px solid var(--line); background:var(--bg); border-radius:99px; padding:7px 13px; font-size:14px; }
-  .chip b { color:var(--accent2); font-weight:700; margin-left:6px; }
-  footer { color:var(--mute); font-size:13px; margin-top:26px; }
+  body {
+    margin: 0;
+    padding: 24px 16px 36px;
+    background: var(--page-bg);
+    color: var(--ink);
+    font: 14px/1.45 "Roboto", "YouTube Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .panel {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  /* Top bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .play-badge {
+    width: 28px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--yt-red);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .top-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-3);
+    font-size: 12px;
+  }
+  .pill-tag {
+    background: var(--surface-3);
+    color: var(--ink-2);
+    border-radius: 99px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /* Video identity strip */
+  .video-strip {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .thumb-wrap {
+    position: relative;
+    width: 152px;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface-3);
+    flex-shrink: 0;
+    border: 1px solid var(--line);
+    text-decoration: none;
+    display: block;
+  }
+  .thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .thumb-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    color: var(--ink-3);
+  }
+  .duration-badge {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    background: rgba(0, 0, 0, 0.85);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+  .video-meta {
+    min-width: 0;
+    flex: 1;
+  }
+  .video-title {
+    margin: 0 0 3px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .video-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .video-title a:hover {
+    text-decoration: underline;
+  }
+  .video-channel {
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .funnel-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .funnel-line strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .dot-sep {
+    color: var(--ink-3);
+  }
+
+  /* Sections */
+  .section {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .section:last-of-type {
+    border-bottom: none;
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .section-note {
+    font-size: 12px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Topic filter chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .chip {
+    appearance: none;
+    border: none;
+    background: var(--chip-bg);
+    color: var(--ink);
+    font: 500 13px/1.2 inherit;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .chip:hover {
+    background: var(--chip-hover);
+  }
+  .chip.active {
+    background: var(--chip-active-bg);
+    color: var(--chip-active-ink);
+    font-weight: 600;
+  }
+
+  /* AI analysis callout */
+  .ai-box {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+  .ai-kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin-bottom: 5px;
+  }
+  .ai-verdict {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  /* Native YouTube comment list */
+  .comments {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .comment {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    margin-top: 1px;
+  }
+  .comment-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .comment-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 3px;
+    font-size: 12px;
+  }
+  .comment-label {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .creator-pill {
+    background: var(--creator-bg);
+    color: var(--creator-ink);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 99px;
+  }
+  .comment-sub {
+    color: var(--ink-2);
+    font-size: 12px;
+  }
+  .comment-text {
+    margin: 0 0 6px;
+    font-size: 14px;
+    line-height: 1.42;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .comment-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .action-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .heart-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--yt-red);
+    font-weight: 500;
+  }
+
+  /* Indented reply thread */
+  .replies {
+    margin-top: 10px;
+    padding-left: 12px;
+    border-left: 2px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .reply {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .reply .avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+  }
+  .reply .comment-text {
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+
+  /* Ranked conversation topics */
+  .topics {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .topic-row {
+    padding: 2px 0;
+    transition: opacity 0.12s ease;
+  }
+  .topic-row.dim {
+    opacity: 0.35;
+  }
+  .topic-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 5px;
+  }
+  .topic-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .topic-counts {
+    font-size: 12.5px;
+    color: var(--ink-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .topic-counts strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .bar-track {
+    height: 4px;
+    background: var(--line);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 5px;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--yt-red);
+    border-radius: 99px;
+  }
+  .topic-quote {
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.38;
+    overflow-wrap: anywhere;
+  }
+
+  /* YouTube playback timeline + real timestamp heatmap */
+  .scrubber-wrap {
+    margin: 6px 0 12px;
+  }
+  .heatmap-svg {
+    width: 100%;
+    height: 54px;
+    display: block;
+    overflow: visible;
+  }
+  .scrubber-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    margin-top: 6px;
+  }
+  .moments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .moment-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .moment-row:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+  .ts-link {
+    color: var(--yt-blue);
+    font-weight: 600;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    min-width: 44px;
+    flex-shrink: 0;
+  }
+  .ts-link:hover {
+    text-decoration: underline;
+  }
+  .moment-quote {
+    color: var(--ink);
+    flex: 1;
+    min-width: 0;
+  }
+  .moment-mentions {
+    color: var(--ink-3);
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Requests / content opportunities */
+  .req-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .req-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 13px;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .req-likes {
+    color: var(--ink-2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  /* Footer */
+  .foot {
+    padding: 12px 20px;
+    background: var(--surface-2);
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 560px) {
+    .video-strip { flex-direction: column; align-items: flex-start; }
+    .thumb-wrap { width: 100%; max-width: 240px; }
+    .section-head { flex-direction: column; gap: 2px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <div class="kicker">What viewers think</div>
-  <h1 id="title"></h1>
-  <div class="sub" id="sub"></div>
-  <div class="stats" id="stats"></div>
-  <div class="hero" id="hero"><span class="mark">“</span><p id="heroText"></p><div class="who" id="heroWho"></div></div>
-  <p class="verdict" id="verdict"></p>
-  <div class="grid">
-    <section><h2>What they talk about</h2><div id="themes"></div></section>
-    <section><h2>Most liked</h2><div id="top"></div></section>
-    <section class="wide" id="momentsBox"><h2>Moments they quote</h2><div class="timeline" id="timeline"><div class="rail"></div></div><div id="moments"></div></section>
-    <section class="wide"><h2>What they ask for</h2><div class="chips" id="requests"></div></section>
+<article class="panel" id="panel">
+  <header class="topbar">
+    <div class="brand">
+      <span class="play-badge" aria-hidden="true">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+          <path d="M3 2L10 6L3 10V2Z" fill="#ffffff"/>
+        </svg>
+      </span>
+      <span>Audience Intelligence</span>
+    </div>
+    <div class="top-meta">
+      <span class="pill-tag">Public Comments</span>
+      <span id="fetchedDate"></span>
+    </div>
+  </header>
+
+  <div class="video-strip">
+    <a class="thumb-wrap" id="thumbLink">
+      <img id="thumbImg" alt="">
+      <div class="thumb-fallback" id="thumbFallback" style="display:none">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+      </div>
+      <span class="duration-badge" id="durationBadge" style="display:none"></span>
+    </a>
+    <div class="video-meta">
+      <h1 class="video-title" id="videoTitle"></h1>
+      <div class="video-channel" id="videoChannel"></div>
+      <div class="funnel-line" id="funnelLine"></div>
+    </div>
   </div>
-  <footer id="foot"></footer>
-</main>
-<!-- Fill in this JSON (valid JSON only; write every "<" inside text as <). It is parsed as data, never run.
-     themes: "comments" sets the bar, so one viral comment cannot flatten the rest. length: video length in seconds (0 hides the timeline). -->
+
+  <section class="section" id="commentsSection">
+    <div class="section-head">
+      <h2>What viewers are saying</h2>
+      <span class="section-note" id="commentsNote">Likes show engagement, not votes</span>
+    </div>
+    <div class="chips" id="topicChips" role="tablist" aria-label="Filter by topic"></div>
+    <div class="ai-box" id="aiBox">
+      <div class="ai-kicker">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/>
+        </svg>
+        <span>AI Analysis</span>
+      </div>
+      <p class="ai-verdict" id="verdict"></p>
+    </div>
+    <div class="comments" id="commentsList"></div>
+  </section>
+
+  <section class="section" id="topicsSection">
+    <div class="section-head">
+      <h2>Popular conversation topics</h2>
+      <span class="section-note" id="topicsNote"></span>
+    </div>
+    <div class="topics" id="topicsList"></div>
+  </section>
+
+  <section class="section" id="momentsSection">
+    <div class="section-head">
+      <h2>Most quoted moments</h2>
+      <span class="section-note">Discussed timestamps, not measured retention</span>
+    </div>
+    <div class="scrubber-wrap" id="scrubberWrap">
+      <svg class="heatmap-svg" id="heatmapSvg" viewBox="0 0 720 54" preserveAspectRatio="none" aria-label="Timestamp mention heatmap"></svg>
+      <div class="scrubber-labels" id="scrubberLabels"></div>
+    </div>
+    <div class="moments-list" id="momentsList"></div>
+  </section>
+
+  <section class="section" id="requestsSection">
+    <div class="section-head">
+      <h2>Audience requests &amp; content opportunities</h2>
+      <span class="section-note">Potential next-video ideas from comments</span>
+    </div>
+    <div class="req-list" id="requestsList"></div>
+  </section>
+
+  <footer class="foot">
+    <span id="footLeft">Generated with youtube-comments-skill</span>
+    <span>Unaffiliated with YouTube · Real public comment data</span>
+  </footer>
+</article>
+
+<!-- Fill in this JSON with real comment data (valid JSON; write any "<" inside strings as \u003c).
+     Parsed strictly as data; all strings are rendered via textContent. Never fabricate usernames, metrics, or hearts. -->
 <script type="application/json" id="data">
 {
   "title": "Video title",
@@ -74,75 +639,409 @@
   "url": "https://www.youtube.com/watch?v=VIDEO_ID",
   "length": 0,
   "comments": 0,
+  "commentsDownloaded": 0,
+  "commentsAnalyzed": 0,
   "threads": 0,
   "creatorReplies": 0,
   "fetched": "YYYY-MM-DD",
-  "verdict": "One plain sentence: what viewers think.",
-  "themes": [ { "name": "Theme", "comments": 0, "likes": 0, "quote": "Short quote", "quoteLikes": 0 } ],
-  "moments": [ { "time": "0:00", "seconds": 0, "mentions": 0, "quote": "Short quote" } ],
-  "top": [ { "likes": 0, "text": "Most liked comment" } ],
-  "requests": [ { "text": "A request", "likes": 0 } ]
+  "verdict": "One or two plain sentences summarizing what participating viewers are talking about.",
+  "themes": [
+    {
+      "name": "Topic name",
+      "comments": 0,
+      "likes": 0,
+      "quote": "Short verbatim comment quote",
+      "quoteLikes": 0,
+      "hearted": false
+    }
+  ],
+  "top": [
+    {
+      "label": "Top comment",
+      "sublabel": "Most liked",
+      "theme": "Topic name",
+      "likes": 0,
+      "hearted": false,
+      "isCreator": false,
+      "text": "Verbatim comment text",
+      "replies": [
+        { "label": "Reply", "likes": 0, "text": "Verbatim reply text" }
+      ]
+    }
+  ],
+  "moments": [
+    { "time": "0:00", "seconds": 0, "mentions": 0, "quote": "Short quoted phrase or moment" }
+  ],
+  "requests": [
+    { "text": "Audience request", "likes": 0 }
+  ]
 }
 </script>
+
 <script>
-// All text is rendered with textContent (never as HTML); links only go to youtube.com/watch.
-const DATA = JSON.parse(document.getElementById("data").textContent);
-const list = v => Array.isArray(v) ? v : [];
-const num = v => Math.max(0, Number(v) || 0);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
-const n = v => num(v).toLocaleString();
-const short = v => { v = num(v); return v >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : v >= 1e4 ? Math.round(v / 1e3) + "K" : v.toLocaleString(); };
-const safeUrl = u => /^https:\/\/(www\.)?youtube\.com\/watch\?v=[\w-]{11}$/.test(u || "") ? u : null;
-const $ = id => document.getElementById(id);
-const base = safeUrl(DATA.url);
-const link = (node, secs) => { if (base) { node.href = base + "&t=" + Math.round(num(secs)) + "s"; node.target = "_blank"; node.rel = "noopener noreferrer"; } return node; };
+(() => {
+  const DATA = JSON.parse(document.getElementById("data").textContent);
+  const list = v => Array.isArray(v) ? v : [];
+  const num = v => Math.max(0, Number(v) || 0);
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = String(text);
+    return node;
+  };
+  const svgEl = (tag, attrs = {}) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  };
+  const fmt = v => num(v).toLocaleString();
+  const short = v => {
+    v = num(v);
+    if (v >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+    if (v >= 1e3) return (v >= 1e4 ? Math.round(v / 1e3) : (v / 1e3).toFixed(1).replace(/\.0$/, "")) + "K";
+    return v.toLocaleString();
+  };
+  const fmtTime = secs => {
+    secs = Math.max(0, Math.round(num(secs)));
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    const pad = x => String(x).padStart(2, "0");
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+  };
 
-$("title").textContent = DATA.title;
-$("sub").textContent = DATA.channel;
-$("verdict").textContent = DATA.verdict;
-for (const [v, label] of [[DATA.comments, "comments read"], [DATA.threads, "conversations"], [list(DATA.themes).length, "themes found"], [DATA.creatorReplies, "creator replies"]]) {
-  if (v == null) continue;
-  const t = el("div", "tile"); t.append(el("b", null, short(v)), el("span", null, label)); $("stats").append(t);
-}
+  const urlMatch = String(DATA.url || "").match(/^https:\/\/(?:www\.)?youtube\.com\/watch\?v=([\w-]{11})$/);
+  const safeBase = urlMatch ? `https://www.youtube.com/watch?v=${urlMatch[1]}` : null;
+  const videoId = urlMatch ? urlMatch[1] : null;
 
-const best = list(DATA.top);
-if (best.length) {
-  $("heroText").textContent = best[0].text;
-  $("heroWho").append(el("b", null, short(best[0].likes)), document.createTextNode(" likes · the most liked comment"));
-} else $("hero").remove();
+  const makeLink = (node, secs) => {
+    if (safeBase) {
+      node.href = secs != null ? `${safeBase}&t=${Math.round(num(secs))}s` : safeBase;
+      node.target = "_blank";
+      node.rel = "noopener noreferrer";
+    }
+    return node;
+  };
 
-const maxC = Math.max(1, ...list(DATA.themes).map(t => num(t.comments)));
-for (const t of list(DATA.themes)) {
-  const d = el("div", "theme"), row = el("div", "row");
-  row.append(el("span", null, t.name), el("span", null, n(t.comments) + " comments · " + short(t.likes) + " likes"));
-  const track = el("div", "track"), fill = el("div", "fill");
-  fill.style.width = Math.max(2, Math.round(100 * num(t.comments) / maxC)) + "%";
-  track.append(fill);
-  d.append(row, track, el("div", "q", "“" + t.quote + "” · " + short(t.quoteLikes)));
-  $("themes").append(d);
-}
-for (const c of best.slice(1, 5)) {
-  const b = el("blockquote", null, c.text);
-  b.append(el("span", "likes", short(c.likes) + " likes"));
-  $("top").append(b);
-}
+  const thumbIcon = (down = false) => {
+    const s = svgEl("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
+    if (down) {
+      s.append(svgEl("path", { d: "M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z" }));
+      s.append(svgEl("path", { d: "M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" }));
+    } else {
+      s.append(svgEl("path", { d: "M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z" }));
+      s.append(svgEl("path", { d: "M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" }));
+    }
+    return s;
+  };
 
-const moments = list(DATA.moments), len = num(DATA.length) || Math.max(1, ...moments.map(m => num(m.seconds)));
-if (!moments.length) $("momentsBox").remove();
-const maxM = Math.max(1, ...moments.map(m => num(m.mentions)));
-for (const m of moments) {
-  const x = Math.min(100, 100 * num(m.seconds) / len), size = 10 + 18 * num(m.mentions) / maxM;
-  const dot = link(el(base ? "a" : "span", "dot"), m.seconds);
-  dot.style.left = x + "%"; dot.style.width = dot.style.height = size + "px"; dot.title = m.time + " · " + m.quote;
-  const lab = el("span", "lab", m.time); lab.style.left = x + "%";
-  $("timeline").append(dot, lab);
-  const d = el("div", "moment"), body = el("div");
-  body.append(el("div", null, m.quote), el("div", "q", num(m.mentions) + " mentions"));
-  d.append(link(el(base ? "a" : "span", "time", m.time), m.seconds), body);
-  $("moments").append(d);
-}
-for (const r of list(DATA.requests)) { const c = el("span", "chip", r.text); c.append(el("b", null, short(r.likes))); $("requests").append(c); }
-$("foot").textContent = "Public comments, fetched " + DATA.fetched + ". Made with youtube-comments-skill.";
+  const heartIcon = () => {
+    const s = svgEl("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true" });
+    s.append(svgEl("path", { d: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" }));
+    return s;
+  };
+
+  const avatarIcon = (color) => {
+    const wrap = el("div", "avatar");
+    wrap.style.background = color;
+    const s = svgEl("svg", { width: "60%", height: "60%", viewBox: "0 0 24 24", fill: "rgba(255,255,255,0.88)", "aria-hidden": "true" });
+    s.append(svgEl("circle", { cx: 12, cy: 8, r: 4 }));
+    s.append(svgEl("path", { d: "M4 20c0-4 3.6-6 8-6s8 2 8 6" }));
+    wrap.append(s);
+    return wrap;
+  };
+
+  // Header & video strip
+  if (DATA.fetched) $("fetchedDate").textContent = DATA.fetched;
+  document.title = (DATA.title ? DATA.title + " · " : "") + "Audience Intelligence";
+
+  const thumbLink = $("thumbLink");
+  if (safeBase) makeLink(thumbLink);
+  else thumbLink.removeAttribute("href");
+
+  const img = $("thumbImg");
+  const fallback = $("thumbFallback");
+  const showFallback = () => { img.style.display = "none"; fallback.style.display = "flex"; };
+  if (videoId) {
+    img.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    img.alt = DATA.title || "Video thumbnail";
+    img.onerror = showFallback;
+  } else {
+    showFallback();
+  }
+
+  const videoLen = num(DATA.length);
+  if (videoLen > 0) {
+    const db = $("durationBadge");
+    db.textContent = fmtTime(videoLen);
+    db.style.display = "inline-block";
+  }
+
+  const titleEl = $("videoTitle");
+  if (safeBase) {
+    const a = makeLink(el("a", null, DATA.title || "Untitled video"));
+    titleEl.append(a);
+  } else {
+    titleEl.textContent = DATA.title || "Untitled video";
+  }
+  $("videoChannel").textContent = DATA.channel || "";
+
+  const downloaded = num(DATA.commentsDownloaded || DATA.comments);
+  const analyzed = num(DATA.commentsAnalyzed || DATA.comments);
+  const threads = num(DATA.threads);
+  const themes = list(DATA.themes);
+  const themedTotal = num(DATA.commentsThemed) || themes.reduce((acc, t) => acc + num(t.comments), 0);
+
+  const funnelParts = [];
+  if (downloaded > 0) funnelParts.push([fmt(downloaded), "downloaded"]);
+  if (analyzed > 0 && analyzed !== downloaded) funnelParts.push([fmt(analyzed), "analyzed"]);
+  if (threads > 0) funnelParts.push([fmt(threads), "threads"]);
+  if (themedTotal > 0 && themes.length > 0) funnelParts.push([fmt(themedTotal), `matched to ${themes.length} topics`]);
+  if (num(DATA.creatorReplies) > 0) funnelParts.push([fmt(DATA.creatorReplies), num(DATA.creatorReplies) === 1 ? "creator reply" : "creator replies"]);
+
+  funnelParts.forEach(([val, lbl], idx) => {
+    if (idx > 0) $("funnelLine").append(el("span", "dot-sep", "·"));
+    const span = el("span");
+    span.append(el("strong", null, val), document.createTextNode(" " + lbl));
+    $("funnelLine").append(span);
+  });
+
+  // Verdict
+  if (DATA.verdict) {
+    $("verdict").textContent = DATA.verdict;
+  } else {
+    $("aiBox").remove();
+  }
+
+  // Comments + Topic chips
+  const topComments = list(DATA.top);
+  const palette = ["#2d5f5d", "#5e4b8b", "#3d5a80", "#7c4d3a", "#4a6b53", "#6b4c6e"];
+  let activeTopic = "ALL";
+
+  const renderComment = (c, idx, isReply = false) => {
+    const row = el("div", isReply ? "reply" : "comment");
+    const color = c.isCreator ? "#ff0033" : palette[idx % palette.length];
+    row.append(avatarIcon(color));
+
+    const body = el("div", "comment-body");
+    const head = el("div", "comment-head");
+    if (c.isCreator) {
+      head.append(el("span", "creator-pill", c.label || DATA.channel || "Creator"));
+    } else if (c.label) {
+      head.append(el("span", "comment-label", c.label));
+    }
+    if (c.sublabel) {
+      if (head.childNodes.length) head.append(el("span", "dot-sep", "·"));
+      head.append(el("span", "comment-sub", c.sublabel));
+    }
+    if (head.childNodes.length) body.append(head);
+
+    body.append(el("p", "comment-text", c.text || ""));
+
+    const actions = el("div", "comment-actions");
+    const likeSpan = el("span", "action-item");
+    likeSpan.append(thumbIcon(false), el("span", null, short(c.likes)));
+    actions.append(likeSpan);
+
+    const dislikeSpan = el("span", "action-item");
+    dislikeSpan.style.opacity = "0.55";
+    dislikeSpan.append(thumbIcon(true));
+    actions.append(dislikeSpan);
+
+    if (c.hearted) {
+      const h = el("span", "heart-badge");
+      h.title = "Hearted by creator";
+      h.append(heartIcon(), el("span", null, "Creator heart"));
+      actions.append(h);
+    }
+    body.append(actions);
+
+    const replies = list(c.replies);
+    if (!isReply && replies.length) {
+      const repBox = el("div", "replies");
+      replies.forEach((r, rIdx) => repBox.append(renderComment(r, idx + rIdx + 2, true)));
+      body.append(repBox);
+    }
+
+    row.append(body);
+    return row;
+  };
+
+  const renderComments = () => {
+    const box = $("commentsList");
+    box.textContent = "";
+    const filtered = activeTopic === "ALL"
+      ? topComments
+      : topComments.filter(c => (c.theme || "").toLowerCase() === activeTopic.toLowerCase());
+
+    const itemsToShow = filtered.length ? filtered : (activeTopic === "ALL" ? [] : themes
+      .filter(t => t.name.toLowerCase() === activeTopic.toLowerCase() && t.quote)
+      .map(t => ({ label: t.name, sublabel: "Supporting quote", likes: t.quoteLikes || 0, hearted: !!t.hearted, text: t.quote })));
+
+    itemsToShow.forEach((c, idx) => box.append(renderComment(c, idx, false)));
+
+    document.querySelectorAll(".topic-row").forEach(row => {
+      const name = row.dataset.topic || "";
+      row.classList.toggle("dim", activeTopic !== "ALL" && name.toLowerCase() !== activeTopic.toLowerCase());
+    });
+  };
+
+  // Build chips (keep to one clean horizontal row: All topics + top 5 themes)
+  const chipsWrap = $("topicChips");
+  if (themes.length) {
+    const chipNames = ["All topics", ...themes.slice(0, 5).map(t => t.name)];
+    chipNames.forEach((label, idx) => {
+      const btn = el("button", "chip" + (idx === 0 ? " active" : ""), label);
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
+      btn.addEventListener("click", () => {
+        activeTopic = idx === 0 ? "ALL" : label;
+        chipsWrap.querySelectorAll(".chip").forEach(b => {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        renderComments();
+      });
+      chipsWrap.append(btn);
+    });
+  } else {
+    chipsWrap.remove();
+  }
+
+  // Ranked topics
+  if (themes.length) {
+    if (downloaded > 0 && themedTotal > 0) {
+      $("topicsNote").textContent = `${fmt(themedTotal)} of ${fmt(downloaded)} comments matched · bar = frequency`;
+    } else {
+      $("topicsNote").textContent = "Bar = comment frequency · likes = engagement";
+    }
+    const maxC = Math.max(1, ...themes.map(t => num(t.comments)));
+    themes.forEach(t => {
+      const row = el("div", "topic-row");
+      row.dataset.topic = t.name || "";
+
+      const top = el("div", "topic-top");
+      top.append(el("span", "topic-name", t.name || "Topic"));
+
+      const counts = el("span", "topic-counts");
+      counts.append(el("strong", null, fmt(t.comments) + " comments"));
+      if (num(t.likes) > 0) {
+        counts.append(document.createTextNode(" · " + short(t.likes) + " likes"));
+      }
+      top.append(counts);
+
+      const track = el("div", "bar-track");
+      const fill = el("div", "bar-fill");
+      fill.style.width = Math.max(2, Math.round(100 * num(t.comments) / maxC)) + "%";
+      track.append(fill);
+
+      row.append(top, track);
+      if (t.quote) {
+        const qText = `“${t.quote}”` + (num(t.quoteLikes) > 0 ? ` · ${short(t.quoteLikes)} likes` : "");
+        row.append(el("div", "topic-quote", qText));
+      }
+      $("topicsList").append(row);
+    });
+  } else {
+    $("topicsSection").remove();
+  }
+
+  renderComments();
+
+  // Most quoted moments + YouTube scrubber with real timestamp heatmap
+  const moments = list(DATA.moments);
+  if (moments.length) {
+    const effectiveLen = videoLen || Math.max(1, ...moments.map(m => num(m.seconds)));
+    const svg = $("heatmapSvg");
+    const W = 720, railY = 44, maxBarH = 34;
+    const bins = 48;
+    const counts = new Array(bins).fill(0);
+
+    // Map real timestamp mention counts into timeline bins (no fabricated bars)
+    moments.forEach(m => {
+      const ratio = Math.min(1, Math.max(0, num(m.seconds) / effectiveLen));
+      const idx = Math.min(bins - 1, Math.round(ratio * (bins - 1)));
+      counts[idx] += Math.max(1, num(m.mentions));
+    });
+    const maxBin = Math.max(1, ...counts);
+    const barGap = 4;
+    const barW = (W - barGap * (bins - 1)) / bins;
+
+    // Draw real mention density bars (subtle baseline ticks for quiet bins, proportional bars for mentioned bins)
+    for (let i = 0; i < bins; i++) {
+      const x = i * (barW + barGap);
+      const hasHits = counts[i] > 0;
+      const ratio = counts[i] / maxBin;
+      const h = hasHits ? (maxBin === 1 ? 20 : Math.max(8, Math.round(ratio * maxBarH))) : 4;
+      const y = railY - 4 - h;
+      svg.append(svgEl("rect", {
+        x: x.toFixed(1),
+        y: y.toFixed(1),
+        width: barW.toFixed(1),
+        height: h,
+        rx: 2,
+        fill: hasHits ? "var(--heat-hot)" : "var(--heat-base)",
+        opacity: hasHits ? "0.9" : "0.6"
+      }));
+    }
+
+    // YouTube red playback rail
+    svg.append(svgEl("rect", { x: 0, y: railY, width: W, height: 4, rx: 2, fill: "var(--yt-red)" }));
+
+    // Scrubber dots at each real quoted moment
+    const maxM = Math.max(1, ...moments.map(m => num(m.mentions)));
+    moments.forEach(m => {
+      const ratio = Math.min(1, Math.max(0, num(m.seconds) / effectiveLen));
+      const cx = Math.max(7, Math.min(W - 7, ratio * W));
+      const r = 5 + Math.round(3 * (num(m.mentions) / maxM));
+      svg.append(svgEl("circle", { cx: cx.toFixed(1), cy: railY + 2, r, fill: "var(--yt-red)" }));
+    });
+
+    // Time labels under rail (start, middle, end)
+    const labels = $("scrubberLabels");
+    labels.append(
+      el("span", null, "0:00"),
+      el("span", null, fmtTime(Math.round(effectiveLen / 2))),
+      el("span", null, fmtTime(effectiveLen))
+    );
+
+    // Clickable timestamp rows
+    moments.forEach(m => {
+      const row = el("div", "moment-row");
+      const tsNode = makeLink(el(safeBase ? "a" : "span", "ts-link", m.time || fmtTime(m.seconds)), m.seconds);
+      row.append(
+        tsNode,
+        el("span", "moment-quote", m.quote || ""),
+        el("span", "moment-mentions", `${fmt(m.mentions)} ${num(m.mentions) === 1 ? "mention" : "mentions"}`)
+      );
+      $("momentsList").append(row);
+    });
+  } else {
+    $("momentsSection").remove();
+  }
+
+  // Audience requests
+  const reqs = list(DATA.requests);
+  if (reqs.length) {
+    reqs.forEach(r => {
+      const chip = el("span", "req-chip");
+      chip.append(el("span", null, r.text || ""));
+      if (num(r.likes) > 0) {
+        const lk = el("span", "req-likes");
+        lk.append(thumbIcon(false), el("span", null, short(r.likes)));
+        chip.append(lk);
+      }
+      $("requestsList").append(chip);
+    });
+  } else {
+    $("requestsSection").remove();
+  }
+
+  $("footLeft").textContent = "Generated with youtube-comments-skill" + (DATA.fetched ? ` · Fetched ${DATA.fetched}` : "");
+})();
 </script>
 </body>
 </html>
