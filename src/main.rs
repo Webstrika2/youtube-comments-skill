@@ -26,6 +26,8 @@ struct Meta {
     title: String,
     channel: String,
     sort: &'static str,
+    /// Video length in seconds; 0 when unknown.
+    secs: u32,
 }
 
 fn main() -> ExitCode {
@@ -223,6 +225,7 @@ fn download(id: &str, sort: usize, mut emit: impl FnMut(Value) -> bool) -> Resul
         title: one_line(details["title"].as_str().unwrap_or(id)),
         channel: one_line(details["author"].as_str().unwrap_or("")),
         sort: if sort == 0 { "top" } else { "new" },
+        secs: details["lengthSeconds"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0),
     };
 
     let has_comments = all(&data, "itemSectionRenderer")
@@ -389,13 +392,18 @@ fn timestamps(t: &str) -> Vec<u32> {
 }
 
 /// Moments viewers quote: (seconds, mentions, total likes, best-liked comment), most mentioned first.
-fn moments<'a>(rows: &'a [Value]) -> Vec<(u32, u32, u64, &'a Value)> {
+fn moments<'a>(rows: &'a [Value], secs: u32) -> Vec<(u32, u32, u64, &'a Value)> {
     let mut m: HashMap<u32, (u32, u64, &Value)> = HashMap::new();
     for r in rows {
         let likes = r["likes"].as_u64().unwrap_or(0);
+        // A bare "0:19" says nothing about the moment; count comments that say something with it.
+        let words = text(r).split_whitespace().filter(|w| w.chars().any(char::is_alphabetic)).count();
+        if words < 2 {
+            continue;
+        }
         let mut seen = timestamps(r["text"].as_str().unwrap_or(""));
         seen.dedup();
-        for s in seen {
+        for s in seen.into_iter().filter(|&s| secs == 0 || s <= secs) {
             let e = m.entry(s).or_insert((0, 0, r));
             e.0 += 1;
             e.1 += likes;
@@ -405,7 +413,8 @@ fn moments<'a>(rows: &'a [Value]) -> Vec<(u32, u32, u64, &'a Value)> {
         }
     }
     let mut v: Vec<_> = m.into_iter().map(|(s, (n, l, r))| (s, n, l, r)).collect();
-    v.sort_by(|a, b| (b.1, b.2, a.0).cmp(&(a.1, a.2, b.0)));
+    // Likes first: what many viewers agreed with beats what a few people typed.
+    v.sort_by(|a, b| (b.2, b.1, a.0).cmp(&(a.2, a.1, b.0)));
     v.truncate(10);
     v
 }
@@ -435,7 +444,7 @@ fn llm_text(meta: &Meta, rows: &[Value]) -> String {
         meta.sort,
         hidden_note(rows)
     );
-    let ms = moments(rows);
+    let ms = moments(rows, meta.secs);
     if !ms.is_empty() {
         let list: Vec<String> = ms.iter().map(|(t, n, ..)| format!("{} x{n}", clock(*t))).collect();
         s += &format!("# Moments viewers quote: {}\n", list.join(", "));
@@ -478,7 +487,7 @@ fn markdown(meta: &Meta, rows: &[Value], date: &str) -> String {
         rows.len() - replies,
         md_escape(&hidden_note(rows)),
     );
-    let ms = moments(rows);
+    let ms = moments(rows, meta.secs);
     if !ms.is_empty() {
         s += "\n## Moments viewers quote\n\n| Moment | Mentions | Likes | Best comment |\n|---|---:|---:|---|\n";
         for (t, n, l, r) in ms {
@@ -530,12 +539,12 @@ mod tests {
     use super::*;
 
     fn meta() -> Meta {
-        Meta { id: "vid".into(), title: "T".into(), channel: "C".into(), sort: "top" }
+        Meta { id: "vid".into(), title: "T".into(), channel: "C".into(), sort: "top", secs: 0 }
     }
 
     fn rows() -> Vec<Value> {
         vec![
-            json!({"cid":"a","text":"low 1:05","likes":1,"heart":false,"creator":false,"reply":false}),
+            json!({"cid":"a","text":"so low 1:05","likes":1,"heart":false,"creator":false,"reply":false}),
             json!({"cid":"b","text":"high\n  one at 1:05 and 12:30","likes":9,"heart":true,"creator":false,"reply":false}),
             json!({"cid":"b.x","text":"thanks","likes":2,"heart":false,"creator":true,"reply":true}),
         ]
@@ -576,7 +585,13 @@ mod tests {
     fn llm_threads_and_moments() {
         let t = llm_text(&meta(), &rows());
         assert!(t.contains("# Moments viewers quote: 1:05 x2, 12:30 x1\n"), "{t}");
-        assert!(t.ends_with("[9\u{2665}] high one at 1:05 and 12:30\n > [2] CREATOR: thanks\n[1] low 1:05\n"), "{t}");
+        assert!(t.ends_with("[9\u{2665}] high one at 1:05 and 12:30\n > [2] CREATOR: thanks\n[1] so low 1:05\n"), "{t}");
+        // A bare timestamp with no words is not a moment.
+        let bare = vec![json!({"cid":"z","text":"0:19","likes":0,"heart":false,"creator":false,"reply":false})];
+        assert!(!llm_text(&meta(), &bare).contains("Moments"));
+        // Times past the end of the video are not moments.
+        let short = Meta { secs: 70, ..meta() };
+        assert!(llm_text(&short, &rows()).contains("# Moments viewers quote: 1:05 x2\n"));
     }
 
     #[test]
