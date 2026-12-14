@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $Version = '0.1.0'
 $Repo = 'Webstrika2/youtube-comments-skill'
 $Asset = 'ytcomments-x86_64-pc-windows-msvc.exe'
-$Sha256 = '__SHA_x86_64-pc-windows-msvc__'
+$Sha256 = '35fb36dd1b1b67bd1d0ec7ee0f6f7d2239663f2374b9964c71ec1228a8b460aa'
 
 $dir = Join-Path (Split-Path $PSScriptRoot) 'bin'
 New-Item -ItemType Directory -Force $dir | Out-Null
