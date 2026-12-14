@@ -4,6 +4,10 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-black) ![Rust](https://img.shields.io/badge/built%20with-Rust-orange) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-1.5%20MB-blue)
 
+![An infographic the skill made from 25,359 comments on the first YouTube video](docs/infographic.png)
+
+*Made by the skill from the 25,359 public comments on "Me at the zoo". One question, one page.*
+
 ```
 > what do people think of https://www.youtube.com/watch?v=jNQXAC9IVRw ?
 
@@ -33,6 +37,18 @@ One comment per line, likes first, replies under their parent, most liked on top
 | CSV/TSV, header once | 47,614 | 33% |
 | **`--format llm`** | **32,989** | **23%** |
 | The comment text alone | 27,587 | 19% |
+
+## Why would I want this?
+
+The comment section is the most honest feedback a video gets, and nobody reads 5,000 of them. Your AI can, in seconds, with the likes as votes.
+
+- **You make videos:** what do viewers love, what bores them, which moments they clip and quote, what they ask you to make next, which questions you never answered.
+- **You study a niche:** run it on a competitor's or a big creator's video and see what their audience wants and doesn't get. That gap is your next video.
+- **You review or buy things:** the comments under a product review say what the review didn't: what broke after a month, what the fix was.
+- **You learn from tutorials:** the corrections are in the comments ("at 4:12 this changed in v3, do this instead").
+- **You keep notes:** save the whole conversation to Obsidian, searchable forever, even after the video is gone.
+
+It works on any public video, yours or anyone else's.
 
 ## Install
 
@@ -74,7 +90,7 @@ One comment per line, likes first, replies under their parent, most liked on top
 ytcomments <video-id-or-url> [--format llm|md|jsonl] [--out FILE] [--sort top|new] [--limit N]
 ```
 
-Runs, writes one file, exits. No background process, no config, no account. About 1,000 comments a minute. `--limit 500` gives YouTube's 500 top comments fast (top-level first, replies after).
+Runs, writes one file, exits. No background process, no config, no account. 1,374 comments with all their replies in 22 seconds (six requests at a time). `--limit 500` gives YouTube's 500 top comments fast (top-level first, replies after).
 
 ## How it works
 
@@ -90,6 +106,8 @@ This is not an official YouTube API, so it can break when YouTube changes its pa
 - Installers pin the SHA-256 of every binary and refuse a mismatch.
 
 Details in [SECURITY.md](SECURITY.md).
+
+**Is this allowed?** It reads exactly what any logged-out visitor sees, at about the pace a browser would. It is not an official API, and YouTube's terms limit automated access, so use it for your own research, not to republish other people's comments in bulk. The AI-ready format drops usernames on purpose. This is not legal advice.
 
 ## License
 
