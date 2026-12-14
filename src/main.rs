@@ -21,6 +21,9 @@ usage: ytcomments <video-id-or-url> [--format llm|md|jsonl] [--out FILE] [--sort
   --sort top|new  most liked first (default) or newest first
   --limit N       stop after N comments (replies count too)";
 
+/// Requests in flight at once. YouTube's own page loads several in parallel; more risks rate limits.
+const WORKERS: usize = 6;
+
 struct Meta {
     id: String,
     title: String,
@@ -42,7 +45,8 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    let (mut video, mut out, mut sort, mut limit, mut format) = (None, None, 0usize, usize::MAX, "llm");
+    let (mut video, mut out, mut sort, mut limit, mut format) =
+        (None, None, 0usize, usize::MAX, "llm");
     while let Some(a) = args.next() {
         match a.as_str() {
             "--out" | "-o" => out = Some(args.next().ok_or("--out needs a file name")?),
@@ -53,7 +57,12 @@ fn run() -> Result<(), String> {
                     _ => return Err("--sort takes top or new".into()),
                 }
             }
-            "--limit" => limit = args.next().and_then(|n| n.parse().ok()).ok_or("--limit takes a number")?,
+            "--limit" => {
+                limit = args
+                    .next()
+                    .and_then(|n| n.parse().ok())
+                    .ok_or("--limit takes a number")?
+            }
             "--format" | "-f" => {
                 format = match args.next().as_deref() {
                     Some("llm") => "llm",
@@ -113,10 +122,15 @@ fn run() -> Result<(), String> {
         "llm" => llm_text(&meta, &rows),
         _ => String::new(),
     };
-    w.write_all(text.as_bytes()).and_then(|_| w.flush()).map_err(|e| format!("cannot write {part}: {e}"))?;
+    w.write_all(text.as_bytes())
+        .and_then(|_| w.flush())
+        .map_err(|e| format!("cannot write {part}: {e}"))?;
     drop(w);
     std::fs::rename(&part, &out).map_err(|e| format!("cannot write {out}: {e}"))?;
-    println!("{id}: {n} comments ({} threads, {replies} replies) -> {out}", n - replies);
+    println!(
+        "{id}: {n} comments ({} threads, {replies} replies) -> {out}",
+        n - replies
+    );
     Ok(())
 }
 
@@ -128,7 +142,10 @@ fn video_id(s: &str) -> Option<String> {
     }
     for marker in ["v=", "youtu.be/", "/shorts/", "/embed/", "/live/"] {
         if let Some(i) = s.find(marker) {
-            let id: String = s[i + marker.len()..].chars().take_while(|&c| ok(c)).collect();
+            let id: String = s[i + marker.len()..]
+                .chars()
+                .take_while(|&c| ok(c))
+                .collect();
             if id.len() == 11 {
                 return Some(id);
             }
@@ -141,9 +158,13 @@ fn video_id(s: &str) -> Option<String> {
 fn json_after(html: &str, marker: &str) -> Option<Value> {
     let mut from = 0;
     while let Some(i) = html[from..].find(marker) {
-        let rest = html[from + i + marker.len()..].trim_start_matches(|c: char| c.is_whitespace() || c == '=' || c == '(');
+        let rest = html[from + i + marker.len()..]
+            .trim_start_matches(|c: char| c.is_whitespace() || c == '=' || c == '(');
         if rest.starts_with('{') {
-            if let Some(Ok(v)) = serde_json::Deserializer::from_str(rest).into_iter::<Value>().next() {
+            if let Some(Ok(v)) = serde_json::Deserializer::from_str(rest)
+                .into_iter::<Value>()
+                .next()
+            {
                 return Some(v);
             }
         }
@@ -175,19 +196,33 @@ fn all<'a>(v: &'a Value, key: &str) -> Vec<&'a Value> {
 }
 
 fn post(agent: &ureq::Agent, cfg: &Value, endpoint: &Value) -> Result<Value, String> {
-    let api = endpoint["commandMetadata"]["webCommandMetadata"]["apiUrl"].as_str().unwrap_or("/youtubei/v1/next");
+    let api = endpoint["commandMetadata"]["webCommandMetadata"]["apiUrl"]
+        .as_str()
+        .unwrap_or("/youtubei/v1/next");
     if !api.starts_with("/youtubei/") {
         return Err(format!("unexpected endpoint {api:?}"));
     }
-    let token = endpoint["continuationCommand"]["token"].as_str().ok_or("continuation without token")?;
+    let token = endpoint["continuationCommand"]["token"]
+        .as_str()
+        .ok_or("continuation without token")?;
     let body = json!({ "context": cfg["INNERTUBE_CONTEXT"], "continuation": token }).to_string();
     let url = format!("https://www.youtube.com{api}?prettyPrint=false");
     for attempt in 0..5u64 {
-        match agent.post(&url).set("Content-Type", "application/json").send_string(&body) {
+        match agent
+            .post(&url)
+            .set("Content-Type", "application/json")
+            .send_string(&body)
+        {
             Ok(r) => {
-                return r.into_string().ok().and_then(|s| serde_json::from_str(&s).ok()).ok_or_else(|| "bad JSON from YouTube".into())
+                return r
+                    .into_string()
+                    .ok()
+                    .and_then(|s| serde_json::from_str(&s).ok())
+                    .ok_or_else(|| "bad JSON from YouTube".into())
             }
-            Err(ureq::Error::Status(c @ (403 | 413), _)) => return Err(format!("YouTube refused the request (HTTP {c})")),
+            Err(ureq::Error::Status(c @ (403 | 413), _)) => {
+                return Err(format!("YouTube refused the request (HTTP {c})"))
+            }
             Err(e) if attempt == 4 => return Err(e.to_string()),
             Err(_) => std::thread::sleep(Duration::from_secs(5 * (attempt + 1))),
         }
@@ -197,7 +232,10 @@ fn post(agent: &ureq::Agent, cfg: &Value, endpoint: &Value) -> Result<Value, Str
 
 /// Streams every comment of a video to `emit` (stops early when it returns false) and returns the video's title.
 fn download(id: &str, sort: usize, mut emit: impl FnMut(Value) -> bool) -> Result<Meta, String> {
-    let agent = ureq::AgentBuilder::new().user_agent(UA).timeout(Duration::from_secs(60)).build();
+    let agent = ureq::AgentBuilder::new()
+        .user_agent(UA)
+        .timeout(Duration::from_secs(60))
+        .build();
     // YouTube sometimes serves a watch page without its data blobs; fetch again.
     let mut html = String::new();
     for attempt in 0..4u64 {
@@ -214,18 +252,27 @@ fn download(id: &str, sort: usize, mut emit: impl FnMut(Value) -> bool) -> Resul
     }
     if html.contains("consent.youtube.com") && !html.contains("ytInitialData") {
         // shortcut: we never accept the cookie-consent page (that would set cookies); add handling if a region needs it.
-        return Err("YouTube showed its cookie-consent page; this region is not supported yet".into());
+        return Err(
+            "YouTube showed its cookie-consent page; this region is not supported yet".into(),
+        );
     }
-    let mut cfg = json_after(&html, "ytcfg.set").filter(|c| c.get("INNERTUBE_CONTEXT").is_some()).ok_or("no ytcfg on the watch page")?;
+    let mut cfg = json_after(&html, "ytcfg.set")
+        .filter(|c| c.get("INNERTUBE_CONTEXT").is_some())
+        .ok_or("no ytcfg on the watch page")?;
     cfg["INNERTUBE_CONTEXT"]["client"]["hl"] = json!("en");
     let data = json_after(&html, "ytInitialData").ok_or("no ytInitialData on the watch page")?;
-    let details = json_after(&html, "ytInitialPlayerResponse").map(|p| p["videoDetails"].clone()).unwrap_or_default();
+    let details = json_after(&html, "ytInitialPlayerResponse")
+        .map(|p| p["videoDetails"].clone())
+        .unwrap_or_default();
     let meta = Meta {
         id: id.to_string(),
         title: one_line(details["title"].as_str().unwrap_or(id)),
         channel: one_line(details["author"].as_str().unwrap_or("")),
         sort: if sort == 0 { "top" } else { "new" },
-        secs: details["lengthSeconds"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0),
+        secs: details["lengthSeconds"]
+            .as_str()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0),
     };
 
     let has_comments = all(&data, "itemSectionRenderer")
@@ -236,75 +283,133 @@ fn download(id: &str, sort: usize, mut emit: impl FnMut(Value) -> bool) -> Resul
         return Err("no comment section (comments are off, or the video is not public)".into());
     }
 
-    let mut menu = all(&data, "sortFilterSubMenuRenderer").first().map(|m| m["subMenuItems"].clone());
-    if menu.as_ref().and_then(Value::as_array).map_or(true, Vec::is_empty) {
+    let mut menu = all(&data, "sortFilterSubMenuRenderer")
+        .first()
+        .map(|m| m["subMenuItems"].clone());
+    if menu
+        .as_ref()
+        .and_then(Value::as_array)
+        .map_or(true, Vec::is_empty)
+    {
         // Newer pages load the sort menu with the first continuation.
-        let first = all(&data, "sectionListRenderer").first().and_then(|s| all(s, "continuationEndpoint").first().copied().cloned());
+        let first = all(&data, "sectionListRenderer")
+            .first()
+            .and_then(|s| all(s, "continuationEndpoint").first().copied().cloned());
         let page = match first {
             Some(ep) => post(&agent, &cfg, &ep)?,
             None => Value::Null,
         };
-        menu = all(&page, "sortFilterSubMenuRenderer").first().map(|m| m["subMenuItems"].clone());
+        menu = all(&page, "sortFilterSubMenuRenderer")
+            .first()
+            .map(|m| m["subMenuItems"].clone());
     }
-    let start = menu.as_ref().and_then(|m| m.get(sort)).map(|i| i["serviceEndpoint"].clone()).ok_or("could not find the sort menu")?;
+    let start = menu
+        .as_ref()
+        .and_then(|m| m.get(sort))
+        .map(|i| i["serviceEndpoint"].clone())
+        .ok_or("could not find the sort menu")?;
 
     // Pages of top-level comments go before reply threads, so --limit keeps the most liked comments.
     let (mut pages, mut threads) = (VecDeque::from([start]), VecDeque::new());
     // Never fetch the same continuation twice, and stop after a hard cap (about 400k comments).
     let (mut seen, mut requests) = (std::collections::HashSet::new(), 0u32);
-    while let Some(ep) = pages.pop_front().or_else(|| threads.pop_front()) {
-        if !seen.insert(ep["continuationCommand"]["token"].as_str().unwrap_or("").to_string()) {
-            continue;
+    while !pages.is_empty() || !threads.is_empty() {
+        // Up to WORKERS requests at once: the next page plus reply threads, which do not depend on each other.
+        let mut batch = Vec::new();
+        while batch.len() < WORKERS {
+            let Some(ep) = pages.pop_front().or_else(|| threads.pop_front()) else {
+                break;
+            };
+            if seen.insert(
+                ep["continuationCommand"]["token"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_string(),
+            ) {
+                batch.push(ep);
+            }
         }
-        requests += 1;
+        requests += batch.len() as u32;
         if requests > 20_000 {
             return Err("stopped after 20,000 requests; use --limit".into());
         }
-        let resp = post(&agent, &cfg, &ep)?;
-        if let Some(err) = all(&resp, "externalErrorMessage").first() {
-            return Err(format!("YouTube error: {err}"));
-        }
-        let mut actions = all(&resp, "reloadContinuationItemsCommand");
-        actions.extend(all(&resp, "appendContinuationItemsAction"));
-        for action in actions {
-            let target = action["targetId"].as_str().unwrap_or("");
-            for item in action["continuationItems"].as_array().into_iter().flatten() {
-                if matches!(target, "comments-section" | "engagement-panel-comments-section" | "shorts-engagement-panel-comments-section") {
-                    let next = all(item, "continuationEndpoint").into_iter().cloned();
-                    if item.get("continuationItemRenderer").is_some() {
-                        pages.extend(next);
-                    } else {
-                        threads.extend(next);
+        let resps: Vec<Result<Value, String>> = std::thread::scope(|s| {
+            let jobs: Vec<_> = batch
+                .iter()
+                .map(|ep| s.spawn(|| post(&agent, &cfg, ep)))
+                .collect();
+            jobs.into_iter()
+                .map(|j| {
+                    j.join()
+                        .unwrap_or_else(|_| Err("request thread failed".into()))
+                })
+                .collect()
+        });
+        for resp in resps {
+            let resp = resp?;
+            if let Some(err) = all(&resp, "externalErrorMessage").first() {
+                return Err(format!("YouTube error: {err}"));
+            }
+            let mut actions = all(&resp, "reloadContinuationItemsCommand");
+            actions.extend(all(&resp, "appendContinuationItemsAction"));
+            for action in actions {
+                let target = action["targetId"].as_str().unwrap_or("");
+                for item in action["continuationItems"].as_array().into_iter().flatten() {
+                    if matches!(
+                        target,
+                        "comments-section"
+                            | "engagement-panel-comments-section"
+                            | "shorts-engagement-panel-comments-section"
+                    ) {
+                        let next = all(item, "continuationEndpoint").into_iter().cloned();
+                        if item.get("continuationItemRenderer").is_some() {
+                            pages.extend(next);
+                        } else {
+                            threads.extend(next);
+                        }
+                    }
+                    if target.starts_with("comment-replies-item") {
+                        threads.extend(
+                            all(item, "buttonRenderer")
+                                .into_iter()
+                                .filter_map(|b| b.get("command"))
+                                .cloned(),
+                        );
                     }
                 }
-                if target.starts_with("comment-replies-item") {
-                    threads.extend(all(item, "buttonRenderer").into_iter().filter_map(|b| b.get("command")).cloned());
-                }
             }
-        }
-        let states: HashMap<&str, &Value> =
-            all(&resp, "engagementToolbarStateEntityPayload").into_iter().filter_map(|p| Some((p["key"].as_str()?, p))).collect();
-        for c in all(&resp, "commentEntityPayload") {
-            let p = &c["properties"];
-            let cid = p["commentId"].as_str().unwrap_or("");
-            let likes = c["toolbar"]["likeCountNotliked"].as_str().unwrap_or("").trim();
-            let likes = if likes.is_empty() { "0" } else { likes };
-            let hearted = p["toolbarStateKey"].as_str().and_then(|k| states.get(k)).map_or(false, |s| s["heartState"] == "TOOLBAR_HEART_STATE_HEARTED");
-            let row = json!({
-                "cid": cid,
-                "author": c["author"]["displayName"],
-                "channel": c["author"]["channelId"],
-                "text": p["content"]["content"],
-                "likes": count(likes),
-                "likes_text": likes,
-                "replies": count(c["toolbar"]["replyCount"].as_str().unwrap_or("0")),
-                "reply": cid.contains('.'),
-                "time": p["publishedTime"],
-                "heart": hearted,
-                "creator": c["author"]["isCreator"] == true,
-            });
-            if !emit(row) {
-                return Ok(meta);
+            let states: HashMap<&str, &Value> = all(&resp, "engagementToolbarStateEntityPayload")
+                .into_iter()
+                .filter_map(|p| Some((p["key"].as_str()?, p)))
+                .collect();
+            for c in all(&resp, "commentEntityPayload") {
+                let p = &c["properties"];
+                let cid = p["commentId"].as_str().unwrap_or("");
+                let likes = c["toolbar"]["likeCountNotliked"]
+                    .as_str()
+                    .unwrap_or("")
+                    .trim();
+                let likes = if likes.is_empty() { "0" } else { likes };
+                let hearted = p["toolbarStateKey"]
+                    .as_str()
+                    .and_then(|k| states.get(k))
+                    .map_or(false, |s| s["heartState"] == "TOOLBAR_HEART_STATE_HEARTED");
+                let row = json!({
+                    "cid": cid,
+                    "author": c["author"]["displayName"],
+                    "channel": c["author"]["channelId"],
+                    "text": p["content"]["content"],
+                    "likes": count(likes),
+                    "likes_text": likes,
+                    "replies": count(c["toolbar"]["replyCount"].as_str().unwrap_or("0")),
+                    "reply": cid.contains('.'),
+                    "time": p["publishedTime"],
+                    "heart": hearted,
+                    "creator": c["author"]["isCreator"] == true,
+                });
+                if !emit(row) {
+                    return Ok(meta);
+                }
             }
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -321,7 +426,9 @@ fn count(s: &str) -> u64 {
         Some('B') => (&s[..s.len() - 1], 1e9),
         _ => (&s[..], 1.0),
     };
-    num.trim().parse::<f64>().map_or(0, |n| (n * mult).round() as u64)
+    num.trim()
+        .parse::<f64>()
+        .map_or(0, |n| (n * mult).round() as u64)
 }
 
 fn one_line(s: &str) -> String {
@@ -330,7 +437,13 @@ fn one_line(s: &str) -> String {
 
 /// Comment text on one line, without @handles (they are names, not meaning, and cost tokens).
 fn text(r: &Value) -> String {
-    r["text"].as_str().unwrap_or("").split_whitespace().filter(|w| !(w.len() > 1 && w.starts_with('@'))).collect::<Vec<_>>().join(" ")
+    r["text"]
+        .as_str()
+        .unwrap_or("")
+        .split_whitespace()
+        .filter(|w| !(w.len() > 1 && w.starts_with('@')))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// A reply that says almost nothing ("hi", ".", "@someone yes") and that almost nobody liked.
@@ -339,7 +452,11 @@ fn trivial(r: &Value) -> bool {
     r["reply"] == true
         && r["creator"] != true
         && r["likes"].as_u64().unwrap_or(0) < 2
-        && text(r).split_whitespace().filter(|w| w.chars().any(char::is_alphanumeric)).count() < 3
+        && text(r)
+            .split_whitespace()
+            .filter(|w| w.chars().any(char::is_alphanumeric))
+            .count()
+            < 3
 }
 
 fn hidden_note(rows: &[Value]) -> String {
@@ -351,7 +468,8 @@ fn hidden_note(rows: &[Value]) -> String {
 
 /// Top-level comments sorted by likes, each with its replies; plus replies whose parent is not in the set.
 fn threads(rows: &[Value]) -> (Vec<(&Value, Vec<&Value>)>, Vec<&Value>) {
-    let (mut tops, mut kids): (Vec<&Value>, HashMap<&str, Vec<&Value>>) = (Vec::new(), HashMap::new());
+    let (mut tops, mut kids): (Vec<&Value>, HashMap<&str, Vec<&Value>>) =
+        (Vec::new(), HashMap::new());
     for r in rows.iter().filter(|r| !trivial(r)) {
         match r["cid"].as_str().unwrap_or("").split_once('.') {
             Some((parent, _)) => kids.entry(parent).or_default().push(r),
@@ -359,14 +477,27 @@ fn threads(rows: &[Value]) -> (Vec<(&Value, Vec<&Value>)>, Vec<&Value>) {
         }
     }
     tops.sort_by_key(|r| std::cmp::Reverse(r["likes"].as_u64().unwrap_or(0)));
-    let out = tops.into_iter().map(|t| (t, kids.remove(t["cid"].as_str().unwrap_or("")).unwrap_or_default())).collect();
+    let out = tops
+        .into_iter()
+        .map(|t| {
+            (
+                t,
+                kids.remove(t["cid"].as_str().unwrap_or(""))
+                    .unwrap_or_default(),
+            )
+        })
+        .collect();
     (out, kids.into_values().flatten().collect())
 }
 
 /// Video timestamps written in a comment ("3:44", "1:02:03"), in seconds.
 fn timestamps(t: &str) -> Vec<u32> {
     let b = t.as_bytes();
-    let num = |s: &[u8]| s.iter().fold(0u32, |a, d| a.saturating_mul(10).saturating_add((d - b'0') as u32));
+    let num = |s: &[u8]| {
+        s.iter().fold(0u32, |a, d| {
+            a.saturating_mul(10).saturating_add((d - b'0') as u32)
+        })
+    };
     let (mut out, mut i) = (Vec::new(), 0);
     while i < b.len() {
         if b[i].is_ascii_digit() && (i == 0 || !(b[i - 1].is_ascii_digit() || b[i - 1] == b':')) {
@@ -376,7 +507,12 @@ fn timestamps(t: &str) -> Vec<u32> {
             }
             let mut parts = vec![num(&b[i..j])];
             let lead = j - i;
-            while j + 2 < b.len() && b[j] == b':' && b[j + 1].is_ascii_digit() && b[j + 2].is_ascii_digit() && b.get(j + 3).map_or(true, |c| !c.is_ascii_digit()) {
+            while j + 2 < b.len()
+                && b[j] == b':'
+                && b[j + 1].is_ascii_digit()
+                && b[j + 2].is_ascii_digit()
+                && b.get(j + 3).map_or(true, |c| !c.is_ascii_digit())
+            {
                 parts.push(num(&b[j + 1..j + 3]));
                 j += 3;
             }
@@ -397,7 +533,10 @@ fn moments<'a>(rows: &'a [Value], secs: u32) -> Vec<(u32, u32, u64, &'a Value)> 
     for r in rows {
         let likes = r["likes"].as_u64().unwrap_or(0);
         // A bare "0:19" says nothing about the moment; count comments that say something with it.
-        let words = text(r).split_whitespace().filter(|w| w.chars().any(char::is_alphabetic)).count();
+        let words = text(r)
+            .split_whitespace()
+            .filter(|w| w.chars().any(char::is_alphabetic))
+            .count();
         if words < 2 {
             continue;
         }
@@ -432,7 +571,11 @@ fn clock(s: u32) -> String {
 fn llm_text(meta: &Meta, rows: &[Value]) -> String {
     let line = |r: &Value, indent: &str| {
         let heart = if r["heart"] == true { "\u{2665}" } else { "" };
-        let who = if r["creator"] == true { "CREATOR: " } else { "" };
+        let who = if r["creator"] == true {
+            "CREATOR: "
+        } else {
+            ""
+        };
         format!("{indent}[{}{heart}] {who}{}\n", r["likes"], text(r))
     };
     let mut s = format!(
@@ -446,7 +589,10 @@ fn llm_text(meta: &Meta, rows: &[Value]) -> String {
     );
     let ms = moments(rows, meta.secs);
     if !ms.is_empty() {
-        let list: Vec<String> = ms.iter().map(|(t, n, ..)| format!("{} x{n}", clock(*t))).collect();
+        let list: Vec<String> = ms
+            .iter()
+            .map(|(t, n, ..)| format!("{} x{n}", clock(*t)))
+            .collect();
         s += &format!("# Moments viewers quote: {}\n", list.join(", "));
     }
     let (ts, orphans) = threads(rows);
@@ -454,7 +600,9 @@ fn llm_text(meta: &Meta, rows: &[Value]) -> String {
         s += &line(t, "");
         kids.into_iter().for_each(|k| s += &line(k, " > "));
     }
-    orphans.into_iter().for_each(|k| s += &line(k, " > (reply to a comment not in this file) "));
+    orphans
+        .into_iter()
+        .for_each(|k| s += &line(k, " > (reply to a comment not in this file) "));
     s
 }
 
@@ -495,14 +643,26 @@ fn markdown(meta: &Meta, rows: &[Value], date: &str) -> String {
             if ex.chars().count() > 120 {
                 ex = ex.chars().take(117).collect::<String>() + "...";
             }
-            s += &format!("| [{}]({url}&t={t}s) | {n} | {l} | {} |\n", clock(t), md_escape(&ex));
+            s += &format!(
+                "| [{}]({url}&t={t}s) | {n} | {l} | {} |\n",
+                clock(t),
+                md_escape(&ex)
+            );
         }
     }
     s += "\n## Comments, most liked first\n\n";
     let line = |r: &Value, indent: &str| {
         let heart = if r["heart"] == true { " \u{2665}" } else { "" };
-        let who = if r["creator"] == true { " **(creator)**" } else { "" };
-        format!("{indent}- **{}**{heart}{who} {}\n", r["likes"], md_escape(&text(r)))
+        let who = if r["creator"] == true {
+            " **(creator)**"
+        } else {
+            ""
+        };
+        format!(
+            "{indent}- **{}**{heart}{who} {}\n",
+            r["likes"],
+            md_escape(&text(r))
+        )
     };
     let (ts, orphans) = threads(rows);
     for (t, kids) in ts {
@@ -517,7 +677,9 @@ fn markdown(meta: &Meta, rows: &[Value], date: &str) -> String {
 }
 
 fn today() -> String {
-    let days = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() / 86_400) as i64;
+    let days = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() / 86_400) as i64;
     civil(days)
 }
 
@@ -539,7 +701,13 @@ mod tests {
     use super::*;
 
     fn meta() -> Meta {
-        Meta { id: "vid".into(), title: "T".into(), channel: "C".into(), sort: "top", secs: 0 }
+        Meta {
+            id: "vid".into(),
+            title: "T".into(),
+            channel: "C".into(),
+            sort: "top",
+            secs: 0,
+        }
     }
 
     fn rows() -> Vec<Value> {
@@ -561,9 +729,18 @@ mod tests {
     #[test]
     fn ids() {
         assert_eq!(video_id("3w4_1jPKtjY").as_deref(), Some("3w4_1jPKtjY"));
-        assert_eq!(video_id("https://www.youtube.com/watch?v=ARlueNHMozA&t=10").as_deref(), Some("ARlueNHMozA"));
-        assert_eq!(video_id("https://youtu.be/wa30BQMWHx8?si=x").as_deref(), Some("wa30BQMWHx8"));
-        assert_eq!(video_id("https://youtube.com/shorts/taQ8vq8J0uU").as_deref(), Some("taQ8vq8J0uU"));
+        assert_eq!(
+            video_id("https://www.youtube.com/watch?v=ARlueNHMozA&t=10").as_deref(),
+            Some("ARlueNHMozA")
+        );
+        assert_eq!(
+            video_id("https://youtu.be/wa30BQMWHx8?si=x").as_deref(),
+            Some("wa30BQMWHx8")
+        );
+        assert_eq!(
+            video_id("https://youtube.com/shorts/taQ8vq8J0uU").as_deref(),
+            Some("taQ8vq8J0uU")
+        );
         assert_eq!(video_id("https://evil.example/?x=1;rm -rf"), None);
         assert_eq!(video_id("nope"), None);
     }
@@ -571,12 +748,18 @@ mod tests {
     #[test]
     fn json_after_skips_non_objects() {
         let html = r#"ytcfg.set("x", 1); ytcfg.set({"INNERTUBE_CONTEXT":{"a":1}});"#;
-        assert_eq!(json_after(html, "ytcfg.set").unwrap()["INNERTUBE_CONTEXT"]["a"], 1);
+        assert_eq!(
+            json_after(html, "ytcfg.set").unwrap()["INNERTUBE_CONTEXT"]["a"],
+            1
+        );
     }
 
     #[test]
     fn finds_timestamps() {
-        assert_eq!(timestamps("at 3:44 and 1:02:03, not 12:345 or 9:99 or 2024 or 123:45"), vec![224, 3723]);
+        assert_eq!(
+            timestamps("at 3:44 and 1:02:03, not 12:345 or 9:99 or 2024 or 123:45"),
+            vec![224, 3723]
+        );
         assert_eq!(timestamps("0:48 making"), vec![48]);
         assert_eq!(timestamps(""), Vec::<u32>::new());
     }
@@ -584,10 +767,20 @@ mod tests {
     #[test]
     fn llm_threads_and_moments() {
         let t = llm_text(&meta(), &rows());
-        assert!(t.contains("# Moments viewers quote: 1:05 x2, 12:30 x1\n"), "{t}");
-        assert!(t.ends_with("[9\u{2665}] high one at 1:05 and 12:30\n > [2] CREATOR: thanks\n[1] so low 1:05\n"), "{t}");
+        assert!(
+            t.contains("# Moments viewers quote: 1:05 x2, 12:30 x1\n"),
+            "{t}"
+        );
+        assert!(
+            t.ends_with(
+                "[9\u{2665}] high one at 1:05 and 12:30\n > [2] CREATOR: thanks\n[1] so low 1:05\n"
+            ),
+            "{t}"
+        );
         // A bare timestamp with no words is not a moment.
-        let bare = vec![json!({"cid":"z","text":"0:19","likes":0,"heart":false,"creator":false,"reply":false})];
+        let bare = vec![
+            json!({"cid":"z","text":"0:19","likes":0,"heart":false,"creator":false,"reply":false}),
+        ];
         assert!(!llm_text(&meta(), &bare).contains("Moments"));
         // Times past the end of the video are not moments.
         let short = Meta { secs: 70, ..meta() };
@@ -596,13 +789,24 @@ mod tests {
 
     #[test]
     fn markdown_is_inert() {
-        let evil = vec![json!({"cid":"a","text":"![x](http://track.example/p.png) <img src=x> [[Secret]] `rm`","likes":3,"heart":false,"creator":false,"reply":false})];
+        let evil = vec![
+            json!({"cid":"a","text":"![x](http://track.example/p.png) <img src=x> [[Secret]] `rm`","likes":3,"heart":false,"creator":false,"reply":false}),
+        ];
         let m = markdown(&meta(), &evil, "2026-01-01");
         assert!(m.starts_with("---\ntitle: \"Comments: T\"\n"), "{m}");
         assert!(m.contains("- **3** \\!\\[x\\]\\(http\\://track.example/p.png\\) \\<img src\\=x\\> \\[\\[Secret\\]\\] \\`rm\\`\n"), "{m}");
         assert!(!m.contains("![x]("));
-        let link = markdown(&meta(), &[json!({"cid":"a","text":"go to https://evil.example now","likes":0,"heart":false,"creator":false,"reply":false})], "2026-01-01");
-        assert!(link.contains("https\\://evil.example") && !link.contains("https://evil"), "{link}");
+        let link = markdown(
+            &meta(),
+            &[
+                json!({"cid":"a","text":"go to https://evil.example now","likes":0,"heart":false,"creator":false,"reply":false}),
+            ],
+            "2026-01-01",
+        );
+        assert!(
+            link.contains("https\\://evil.example") && !link.contains("https://evil"),
+            "{link}"
+        );
     }
 
     #[test]
@@ -615,8 +819,16 @@ mod tests {
             json!({"cid":"a.4","text":"thanks!","likes":0,"heart":false,"creator":true,"reply":true}),
         ];
         let t = llm_text(&meta(), &rows);
-        assert!(t.contains("sorted top (2 near-empty replies hidden; --format jsonl keeps all)."), "{t}");
-        assert!(t.ends_with("[5] great video\n > [0] the boss music is so good\n > [0] CREATOR: thanks!\n"), "{t}");
+        assert!(
+            t.contains("sorted top (2 near-empty replies hidden; --format jsonl keeps all)."),
+            "{t}"
+        );
+        assert!(
+            t.ends_with(
+                "[5] great video\n > [0] the boss music is so good\n > [0] CREATOR: thanks!\n"
+            ),
+            "{t}"
+        );
     }
 
     #[test]
