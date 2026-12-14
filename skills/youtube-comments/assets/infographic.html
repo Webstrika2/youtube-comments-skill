@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What viewers think</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1b1b1f; --mute:#6b6b75; --line:#e6e4df; --accent:#e0352b; --bar:#1b1b1f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111114; --card:#1a1a1f; --ink:#f2f2f4; --mute:#9a9aa6; --line:#2a2a31; --bar:#f2f2f4; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 24px 64px; }
+  header { display:flex; gap:24px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; border-bottom:2px solid var(--ink); padding-bottom:20px; }
+  .kicker { color:var(--accent); font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-size:13px; }
+  h1 { font-size: clamp(28px, 4vw, 44px); line-height:1.1; margin:6px 0 4px; }
+  .sub { color:var(--mute); }
+  .stat { text-align:right; }
+  .stat b { display:block; font-size:56px; line-height:1; font-variant-numeric: tabular-nums; }
+  .verdict { font-size:22px; margin:28px 0; max-width: 46ch; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:0 0 14px; }
+  .theme { margin-bottom:14px; }
+  .theme .row { display:flex; justify-content:space-between; font-weight:600; }
+  .track { height:8px; background:var(--line); border-radius:99px; margin:6px 0; overflow:hidden; }
+  .fill { height:100%; background:var(--bar); border-radius:99px; }
+  .q { color:var(--mute); font-size:14px; }
+  .moment { display:flex; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  .moment:first-of-type { border-top:0; }
+  .time { font-weight:700; color:var(--accent); min-width:64px; font-variant-numeric: tabular-nums; text-decoration:none; }
+  blockquote { margin:0 0 12px; padding:12px 14px; border-left:3px solid var(--accent); background:var(--bg); border-radius:0 10px 10px 0; }
+  blockquote .likes { display:block; color:var(--mute); font-size:13px; margin-top:4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid var(--line); border-radius:99px; padding:6px 12px; font-size:14px; }
+  footer { color:var(--mute); font-size:13px; margin-top:28px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="kicker">What viewers think</div>
+      <h1 id="title"></h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="stat"><b id="count"></b><span class="sub">comments read</span></div>
+  </header>
+  <p class="verdict" id="verdict"></p>
+  <div class="grid">
+    <section><h2>Themes, by likes</h2><div id="themes"></div></section>
+    <section><h2>Moments they quote</h2><div id="moments"></div></section>
+    <section><h2>Most liked</h2><div id="top"></div></section>
+    <section><h2>What they ask for</h2><div class="chips" id="requests"></div></section>
+  </div>
+  <footer id="foot"></footer>
+</main>
+<script>
+// Fill this object, then open the file in a browser. All text is rendered as plain text (never as HTML).
+const DATA = {
+  title: "Video title",
+  channel: "Channel name",
+  url: "https://www.youtube.com/watch?v=VIDEO_ID",
+  comments: 0,
+  fetched: "YYYY-MM-DD",
+  verdict: "One plain sentence: what viewers think.",
+  themes: [ { name: "Theme", likes: 0, quote: "Short quote", quoteLikes: 0 } ],
+  moments: [ { time: "0:00", seconds: 0, mentions: 0, quote: "Short quote" } ],
+  top: [ { likes: 0, text: "Most liked comment" } ],
+  requests: [ { text: "A request", likes: 0 } ]
+};
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
+const n = v => Number(v || 0).toLocaleString();
+const safeUrl = u => /^https:\/\/(www\.)?youtube\.com\/watch\?v=[\w-]{11}$/.test(u || "") ? u : null;
+
+document.getElementById("title").textContent = DATA.title;
+document.getElementById("sub").textContent = DATA.channel;
+document.getElementById("count").textContent = n(DATA.comments);
+document.getElementById("verdict").textContent = DATA.verdict;
+
+const max = Math.max(1, ...DATA.themes.map(t => t.likes || 0));
+for (const t of DATA.themes) {
+  const d = el("div", "theme"), row = el("div", "row");
+  row.append(el("span", null, t.name), el("span", null, n(t.likes) + " likes"));
+  const track = el("div", "track"), fill = el("div", "fill");
+  fill.style.width = Math.round(100 * (t.likes || 0) / max) + "%";
+  track.append(fill);
+  d.append(row, track, el("div", "q", "“" + t.quote + "” (" + n(t.quoteLikes) + ")"));
+  document.getElementById("themes").append(d);
+}
+const base = safeUrl(DATA.url);
+for (const m of DATA.moments) {
+  const d = el("div", "moment");
+  const time = el(base ? "a" : "span", "time", m.time);
+  if (base) { time.href = base + "&t=" + (parseInt(m.seconds, 10) || 0) + "s"; time.target = "_blank"; time.rel = "noopener noreferrer"; }
+  const body = el("div");
+  body.append(el("div", null, m.quote), el("div", "q", m.mentions + " mentions"));
+  d.append(time, body);
+  document.getElementById("moments").append(d);
+}
+for (const c of DATA.top) {
+  const b = el("blockquote", null, c.text);
+  b.append(el("span", "likes", n(c.likes) + " likes"));
+  document.getElementById("top").append(b);
+}
+for (const r of DATA.requests) document.getElementById("requests").append(el("span", "chip", r.text + " · " + n(r.likes)));
+document.getElementById("foot").textContent = "Public comments, fetched " + DATA.fetched + ". Made with youtube-comments-skill.";
+</script>
+</body>
+</html>

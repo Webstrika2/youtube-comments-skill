@@ -1,0 +1,16 @@
+{
+  "name": "youtube-comments",
+  "owner": { "name": "Webstrika2" },
+  "metadata": { "description": "Public YouTube comments as AI-ready text, Obsidian notes and JSONL." },
+  "plugins": [
+    {
+      "name": "youtube-comments",
+      "source": "./",
+      "category": "productivity",
+      "description": "Download and analyze public YouTube comments with no API key: AI-ready text, Obsidian notes, JSONL, quoted moments and infographics.",
+      "version": "0.1.0",
+      "tags": ["youtube", "comments", "obsidian", "research"],
+      "homepage": "https://github.com/Webstrika2/youtube-comments-skill"
+    }
+  ]
+}

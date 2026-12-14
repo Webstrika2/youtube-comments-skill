@@ -1,0 +1,6 @@
+target/
+/bin/
+skills/*/bin/
+*.pdb
+.lap/
+dist/
