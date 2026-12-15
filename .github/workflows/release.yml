@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: ytcomments.exe
+            asset: ytcomments-x86_64-pc-windows-msvc.exe
+            test_native: true
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            bin: ytcomments
+            asset: ytcomments-x86_64-unknown-linux-musl
+            test_native: true
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            bin: ytcomments
+            asset: ytcomments-aarch64-unknown-linux-musl
+            test_native: true
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bin: ytcomments
+            asset: ytcomments-aarch64-apple-darwin
+            test_native: true
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            bin: ytcomments
+            asset: ytcomments-x86_64-apple-darwin
+            test_native: false
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install musl tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Add Rust target
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Run unit tests
+        if: matrix.test_native
+        run: cargo test --locked
+
+      - name: Build release binary
+        shell: bash
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
+        run: |
+          cargo build --release --locked --target ${{ matrix.target }}
+          mkdir -p release-assets
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "release-assets/${{ matrix.asset }}"
+
+      - name: Smoke-test binary
+        if: matrix.test_native
+        shell: bash
+        run: "./release-assets/${{ matrix.asset }}" --version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: release-assets/${{ matrix.asset }}
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS and publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum ytcomments-* | sort -k2 > SHA256SUMS
+          cat SHA256SUMS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ytcomments-* SHA256SUMS --clobber
+          else
+            gh release create "$TAG" ytcomments-* SHA256SUMS \
+              --title "$TAG" \
+              --generate-notes
+          fi
