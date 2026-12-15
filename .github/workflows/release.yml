@@ -68,7 +68,8 @@ jobs:
       - name: Smoke-test binary
         if: matrix.test_native
         shell: bash
-        run: "./release-assets/${{ matrix.asset }}" --version
+        run: |
+          "./release-assets/${{ matrix.asset }}" --version
 
       - uses: actions/upload-artifact@v4
         with:
