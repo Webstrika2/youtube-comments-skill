@@ -1,6 +1,6 @@
 {
   "name": "youtube-comments",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Download and analyze public YouTube comments with no API key: AI-ready text, Obsidian notes, JSONL, quoted moments and infographics.",
   "author": { "name": "Webstrika2" },
   "homepage": "https://github.com/Webstrika2/youtube-comments-skill",
