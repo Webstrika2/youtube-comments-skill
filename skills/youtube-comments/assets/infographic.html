@@ -3,61 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Audience Intelligence · YouTube Comments</title>
+<title>Audience Brief · YouTube Comments</title>
 <style>
   :root {
-    --page-bg: #080808;
-    --surface: #0f0f0f;
+    --page-bg: #0a0a0a;
+    --surface: #111111;
     --surface-2: #181818;
     --surface-3: #222222;
-    --chip-bg: #272727;
-    --chip-hover: #3a3a3a;
-    --chip-active-bg: #f1f1f1;
-    --chip-active-ink: #0f0f0f;
     --ink: #f1f1f1;
-    --ink-2: #aaaaaa;
-    --ink-3: #717171;
-    --line: #272727;
+    --ink-2: #a8a8a8;
+    --ink-3: #737373;
+    --line: #262626;
     --yt-red: #ff0033;
     --yt-blue: #3ea6ff;
-    --creator-bg: #888888;
-    --creator-ink: #0f0f0f;
-    --heat-base: #2c2c2c;
-    --heat-hot: #9e9e9e;
+    --ok: #2ba640;
+    --warn: #f59e0b;
+    --chip-bg: #222222;
+    --chip-hover: #303030;
+    --chip-active-bg: #f1f1f1;
+    --chip-active-ink: #0f0f0f;
   }
   @media (prefers-color-scheme: light) {
     :root {
-      --page-bg: #f2f2f2;
+      --page-bg: #f4f4f5;
       --surface: #ffffff;
-      --surface-2: #f8f8f8;
-      --surface-3: #eeeeee;
-      --chip-bg: #f2f2f2;
-      --chip-hover: #e5e5e5;
-      --chip-active-bg: #0f0f0f;
-      --chip-active-ink: #ffffff;
-      --ink: #0f0f0f;
-      --ink-2: #606060;
-      --ink-3: #888888;
-      --line: #e5e5e5;
-      --yt-red: #ff0033;
+      --surface-2: #f8f8f9;
+      --surface-3: #ededf0;
+      --ink: #111111;
+      --ink-2: #52525b;
+      --ink-3: #71717a;
+      --line: #e4e4e7;
+      --yt-red: #e6002e;
       --yt-blue: #065fd4;
-      --creator-bg: #606060;
-      --creator-ink: #ffffff;
-      --heat-base: #d9d9d9;
-      --heat-hot: #606060;
+      --ok: #15803d;
+      --warn: #b45309;
+      --chip-bg: #ededf0;
+      --chip-hover: #e0e0e5;
+      --chip-active-bg: #111111;
+      --chip-active-ink: #ffffff;
     }
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    padding: 24px 16px 36px;
+    padding: 24px 16px 40px;
     background: var(--page-bg);
     color: var(--ink);
-    font: 14px/1.45 "Roboto", "YouTube Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 14px/1.48 "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  .panel {
-    max-width: 760px;
+  .brief {
+    max-width: 820px;
     margin: 0 auto;
     background: var(--surface);
     border: 1px solid var(--line);
@@ -65,72 +61,63 @@
     overflow: hidden;
   }
 
-  /* Top bar */
+  /* Header */
   .topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 20px;
+    padding: 13px 22px;
     border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 16px;
+    gap: 9px;
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
   }
-  .play-badge {
-    width: 28px;
-    height: 20px;
-    border-radius: 6px;
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
     background: var(--yt-red);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
   }
   .top-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
-    color: var(--ink-3);
+    gap: 10px;
     font-size: 12px;
-  }
-  .pill-tag {
-    background: var(--surface-3);
-    color: var(--ink-2);
-    border-radius: 99px;
-    padding: 2px 9px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Video identity strip */
-  .video-strip {
+  /* Video identity */
+  .video-head {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 16px 20px;
+    gap: 18px;
+    padding: 18px 22px;
     border-bottom: 1px solid var(--line);
   }
-  .thumb-wrap {
+  .thumb {
     position: relative;
-    width: 152px;
+    width: 168px;
     aspect-ratio: 16 / 9;
     border-radius: 8px;
     overflow: hidden;
     background: var(--surface-3);
-    flex-shrink: 0;
     border: 1px solid var(--line);
-    text-decoration: none;
+    flex-shrink: 0;
     display: block;
+    text-decoration: none;
   }
-  .thumb-wrap img {
+  .thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -142,391 +129,364 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--surface-2);
     color: var(--ink-3);
   }
-  .duration-badge {
+  .dur {
     position: absolute;
     right: 6px;
     bottom: 6px;
-    background: rgba(0, 0, 0, 0.85);
+    background: rgba(0, 0, 0, 0.86);
     color: #fff;
     font-size: 11px;
     font-weight: 600;
-    padding: 1px 5px;
+    padding: 1px 6px;
     border-radius: 4px;
     font-variant-numeric: tabular-nums;
-    line-height: 1.3;
   }
-  .video-meta {
-    min-width: 0;
-    flex: 1;
-  }
-  .video-title {
-    margin: 0 0 3px;
-    font-size: 18px;
+  .vmeta { flex: 1; min-width: 0; }
+  .vtitle {
+    margin: 0 0 4px;
+    font-size: 19px;
     font-weight: 700;
     line-height: 1.25;
-    letter-spacing: -0.01em;
-    color: var(--ink);
+    letter-spacing: -0.015em;
   }
-  .video-title a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .video-title a:hover {
-    text-decoration: underline;
-  }
-  .video-channel {
-    color: var(--ink-2);
+  .vtitle a { color: inherit; text-decoration: none; }
+  .vtitle a:hover { text-decoration: underline; }
+  .vchannel {
     font-size: 13px;
-    font-weight: 500;
-    margin-bottom: 6px;
+    color: var(--ink-2);
+    margin-bottom: 8px;
   }
-  .funnel-line {
+  .stats-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
+    gap: 6px 12px;
     font-size: 12px;
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
-  .funnel-line strong {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .dot-sep {
-    color: var(--ink-3);
-  }
+  .stats-row strong { color: var(--ink); font-weight: 600; }
+  .sep { color: var(--ink-3); }
 
   /* Sections */
   .section {
-    padding: 18px 20px;
+    padding: 18px 22px;
     border-bottom: 1px solid var(--line);
   }
-  .section:last-of-type {
-    border-bottom: none;
-  }
-  .section-head {
+  .section:last-of-type { border-bottom: none; }
+  .sec-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 12px;
   }
-  .section-head h2 {
+  .sec-head h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
+    letter-spacing: 0.01em;
     color: var(--ink);
-    letter-spacing: -0.01em;
   }
-  .section-note {
+  .sec-note {
     font-size: 12px;
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Summary & Actionable Callouts */
+  .verdict {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .callouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .callout {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--yt-red);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .callout.info { border-left-color: var(--yt-blue); }
+  .callout.ok { border-left-color: var(--ok); }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin-bottom: 4px;
+  }
+  .callout-body {
+    font-size: 13px;
+    line-height: 1.42;
+    color: var(--ink);
   }
 
   /* Topic filter chips */
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 7px;
     margin-bottom: 14px;
   }
   .chip {
     appearance: none;
-    border: none;
+    border: 1px solid var(--line);
     background: var(--chip-bg);
     color: var(--ink);
-    font: 500 13px/1.2 inherit;
-    padding: 7px 12px;
-    border-radius: 8px;
+    font: 500 12.5px/1.2 inherit;
+    padding: 6px 11px;
+    border-radius: 7px;
     cursor: pointer;
     transition: background 0.12s ease;
   }
-  .chip:hover {
-    background: var(--chip-hover);
-  }
+  .chip:hover { background: var(--chip-hover); }
   .chip.active {
     background: var(--chip-active-bg);
     color: var(--chip-active-ink);
+    border-color: var(--chip-active-bg);
     font-weight: 600;
   }
 
-  /* AI analysis callout */
-  .ai-box {
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin-bottom: 16px;
-  }
-  .ai-kicker {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-    margin-bottom: 5px;
-  }
-  .ai-verdict {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--ink);
-  }
-
-  /* Native YouTube comment list */
-  .comments {
+  /* Editorial evidence quotes (no fake avatars or dead dislike buttons) */
+  .evidence-list {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
   }
-  .comment {
+  .ev-card {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+  .ev-meta {
     display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-weight: 700;
-    font-size: 13px;
-    margin-top: 1px;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
   }
-  .comment-body {
-    flex: 1;
-    min-width: 0;
-  }
-  .comment-head {
+  .ev-tags {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 3px;
-    font-size: 12px;
   }
-  .comment-label {
+  .ev-topic {
     font-weight: 600;
-    color: var(--ink);
+    color: var(--ink-2);
   }
-  .creator-pill {
-    background: var(--creator-bg);
-    color: var(--creator-ink);
+  .creator-badge {
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    color: var(--ink);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     padding: 1px 7px;
     border-radius: 99px;
   }
-  .comment-sub {
-    color: var(--ink-2);
-    font-size: 12px;
-  }
-  .comment-text {
-    margin: 0 0 6px;
-    font-size: 14px;
-    line-height: 1.42;
-    color: var(--ink);
-    overflow-wrap: anywhere;
-  }
-  .comment-actions {
+  .ev-metrics {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     color: var(--ink-2);
-    font-size: 12px;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .action-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .heart-badge {
+  .metric-item {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--yt-red);
-    font-weight: 500;
   }
-
-  /* Indented reply thread */
-  .replies {
-    margin-top: 10px;
+  .heart-icon { color: var(--yt-red); }
+  .ev-text {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.46;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .ev-replies {
+    margin-top: 9px;
+    padding-top: 8px;
     padding-left: 12px;
+    border-top: 1px solid var(--line);
     border-left: 2px solid var(--line);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
   }
-  .reply {
+  .ev-reply {
     display: flex;
-    gap: 10px;
-    align-items: flex-start;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--ink-2);
   }
-  .reply .avatar {
-    width: 24px;
-    height: 24px;
-    font-size: 10px;
-  }
-  .reply .comment-text {
-    font-size: 13px;
-    margin-bottom: 4px;
-  }
+  .ev-reply-text { color: var(--ink); flex: 1; min-width: 0; }
+  .ev-reply-likes { color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-  /* Ranked conversation topics */
-  .topics {
+  /* Ranked themes */
+  .themes {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 11px;
   }
-  .topic-row {
-    padding: 2px 0;
-    transition: opacity 0.12s ease;
-  }
-  .topic-row.dim {
-    opacity: 0.35;
-  }
-  .topic-top {
+  .theme-row { transition: opacity 0.12s ease; }
+  .theme-row.dim { opacity: 0.32; }
+  .theme-top {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: 12px;
     margin-bottom: 5px;
   }
-  .topic-name {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .topic-counts {
+  .theme-name { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .theme-nums {
     font-size: 12.5px;
     color: var(--ink-2);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  .topic-counts strong {
-    color: var(--ink);
-    font-weight: 600;
-  }
+  .theme-nums strong { color: var(--ink); font-weight: 600; }
   .bar-track {
     height: 4px;
-    background: var(--line);
+    background: var(--surface-3);
     border-radius: 99px;
     overflow: hidden;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
   }
   .bar-fill {
     height: 100%;
     background: var(--yt-red);
     border-radius: 99px;
   }
-  .topic-quote {
+  .theme-quote {
     font-size: 12.5px;
     color: var(--ink-2);
     line-height: 1.38;
-    overflow-wrap: anywhere;
   }
 
-  /* YouTube playback timeline + real timestamp heatmap */
-  .scrubber-wrap {
-    margin: 6px 0 12px;
+  /* Aspect-ratio-safe Timeline */
+  .timeline-box {
+    margin: 6px 0 14px;
+    padding: 12px 14px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
   }
-  .heatmap-svg {
+  .track-area {
+    position: relative;
+    height: 30px;
+    display: flex;
+    align-items: center;
+  }
+  .track-rail {
     width: 100%;
-    height: 54px;
-    display: block;
-    overflow: visible;
+    height: 4px;
+    background: var(--surface-3);
+    border-radius: 99px;
   }
-  .scrubber-labels {
+  .track-dot {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--yt-red);
+    border: 2px solid var(--surface-2);
+    text-decoration: none;
+  }
+  .track-axis {
     display: flex;
     justify-content: space-between;
-    font-size: 12px;
-    color: var(--ink-2);
+    font-size: 11.5px;
+    color: var(--ink-3);
     font-variant-numeric: tabular-nums;
-    margin-top: 6px;
+    margin-top: 2px;
   }
   .moments-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-top: 10px;
   }
   .moment-row {
     display: flex;
     align-items: baseline;
     gap: 10px;
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
     font-size: 13px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
   }
-  .moment-row:first-child {
-    border-top: none;
-    padding-top: 0;
-  }
+  .moment-row:first-child { border-top: none; padding-top: 0; }
   .ts-link {
     color: var(--yt-blue);
     font-weight: 600;
     text-decoration: none;
     font-variant-numeric: tabular-nums;
-    min-width: 44px;
+    min-width: 52px;
     flex-shrink: 0;
   }
-  .ts-link:hover {
-    text-decoration: underline;
-  }
-  .moment-quote {
-    color: var(--ink);
-    flex: 1;
-    min-width: 0;
-  }
-  .moment-mentions {
-    color: var(--ink-3);
+  .ts-link:hover { text-decoration: underline; }
+  .moment-quote { flex: 1; min-width: 0; color: var(--ink); }
+  .moment-stat {
     font-size: 12px;
+    color: var(--ink-3);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
-  /* Requests / content opportunities */
-  .req-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .req-chip {
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 6px 11px;
+  /* Ranked Requests Table */
+  .req-table {
+    width: 100%;
+    border-collapse: collapse;
     font-size: 13px;
+  }
+  .req-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-3);
+    padding: 0 8px 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .req-table th.num, .req-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .req-table td {
+    padding: 8px 8px 8px 0;
+    border-bottom: 1px solid var(--line);
     color: var(--ink);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
   }
-  .req-likes {
+  .req-table tr:last-child td { border-bottom: none; }
+  .status-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--surface-3);
     color: var(--ink-2);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
   }
+  .status-pill.confirmed { background: rgba(43, 166, 64, 0.16); color: var(--ok); }
+  .status-pill.open { background: rgba(62, 166, 255, 0.14); color: var(--yt-blue); }
 
   /* Footer */
   .foot {
-    padding: 12px 20px;
+    padding: 11px 22px;
     background: var(--surface-2);
     border-top: 1px solid var(--line);
     display: flex;
@@ -537,143 +497,139 @@
     color: var(--ink-3);
   }
 
-  @media (max-width: 560px) {
-    .video-strip { flex-direction: column; align-items: flex-start; }
-    .thumb-wrap { width: 100%; max-width: 240px; }
-    .section-head { flex-direction: column; gap: 2px; }
+  @media (max-width: 580px) {
+    .video-head { flex-direction: column; align-items: flex-start; }
+    .thumb { width: 100%; max-width: 260px; }
+    .sec-head { flex-direction: column; gap: 2px; }
   }
 </style>
 </head>
 <body>
-<article class="panel" id="panel">
+<article class="brief" id="brief">
   <header class="topbar">
     <div class="brand">
-      <span class="play-badge" aria-hidden="true">
-        <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-          <path d="M3 2L10 6L3 10V2Z" fill="#ffffff"/>
-        </svg>
-      </span>
-      <span>Audience Intelligence</span>
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>Audience Research Brief</span>
     </div>
     <div class="top-meta">
-      <span class="pill-tag">Public Comments</span>
+      <span id="pubDate"></span>
       <span id="fetchedDate"></span>
     </div>
   </header>
 
-  <div class="video-strip">
-    <a class="thumb-wrap" id="thumbLink">
+  <div class="video-head">
+    <a class="thumb" id="thumbLink">
       <img id="thumbImg" alt="">
       <div class="thumb-fallback" id="thumbFallback" style="display:none">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M8 5v14l11-7z"/>
-        </svg>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
       </div>
-      <span class="duration-badge" id="durationBadge" style="display:none"></span>
+      <span class="dur" id="durBadge" style="display:none"></span>
     </a>
-    <div class="video-meta">
-      <h1 class="video-title" id="videoTitle"></h1>
-      <div class="video-channel" id="videoChannel"></div>
-      <div class="funnel-line" id="funnelLine"></div>
+    <div class="vmeta">
+      <h1 class="vtitle" id="vtitle"></h1>
+      <div class="vchannel" id="vchannel"></div>
+      <div class="stats-row" id="statsRow"></div>
     </div>
   </div>
 
-  <section class="section" id="commentsSection">
-    <div class="section-head">
-      <h2>What viewers are saying</h2>
-      <span class="section-note" id="commentsNote">Likes show engagement, not votes</span>
+  <section class="section" id="summarySection">
+    <div class="sec-head">
+      <h2>Executive summary</h2>
+      <span class="sec-note">Participating viewers · likes show engagement, not votes</span>
+    </div>
+    <p class="verdict" id="verdict"></p>
+    <div class="callouts" id="callouts"></div>
+  </section>
+
+  <section class="section" id="evidenceSection">
+    <div class="sec-head">
+      <h2>Key viewer threads</h2>
+      <span class="sec-note">Filter by topic</span>
     </div>
     <div class="chips" id="topicChips" role="tablist" aria-label="Filter by topic"></div>
-    <div class="ai-box" id="aiBox">
-      <div class="ai-kicker">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/>
-        </svg>
-        <span>AI Analysis</span>
-      </div>
-      <p class="ai-verdict" id="verdict"></p>
-    </div>
-    <div class="comments" id="commentsList"></div>
+    <div class="evidence-list" id="evidenceList"></div>
   </section>
 
   <section class="section" id="topicsSection">
-    <div class="section-head">
-      <h2>Popular conversation topics</h2>
-      <span class="section-note" id="topicsNote"></span>
+    <div class="sec-head">
+      <h2>Conversation themes</h2>
+      <span class="sec-note" id="topicsNote"></span>
     </div>
-    <div class="topics" id="topicsList"></div>
+    <div class="themes" id="themesList"></div>
   </section>
 
   <section class="section" id="momentsSection">
-    <div class="section-head">
-      <h2>Most quoted moments</h2>
-      <span class="section-note">Discussed timestamps, not measured retention</span>
+    <div class="sec-head">
+      <h2>Most quoted timestamps</h2>
+      <span class="sec-note">Discussed moments, not measured retention</span>
     </div>
-    <div class="scrubber-wrap" id="scrubberWrap">
-      <svg class="heatmap-svg" id="heatmapSvg" viewBox="0 0 720 54" preserveAspectRatio="none" aria-label="Timestamp mention heatmap"></svg>
-      <div class="scrubber-labels" id="scrubberLabels"></div>
+    <div class="timeline-box" id="timelineBox">
+      <div class="track-area" id="trackArea"><div class="track-rail"></div></div>
+      <div class="track-axis" id="trackAxis"></div>
     </div>
     <div class="moments-list" id="momentsList"></div>
   </section>
 
   <section class="section" id="requestsSection">
-    <div class="section-head">
+    <div class="sec-head">
       <h2>Audience requests &amp; content opportunities</h2>
-      <span class="section-note">Potential next-video ideas from comments</span>
+      <span class="sec-note">Ranked by viewer demand</span>
     </div>
-    <div class="req-list" id="requestsList"></div>
+    <table class="req-table" id="reqTable">
+      <thead>
+        <tr>
+          <th>Request / topic</th>
+          <th class="num">Mentions</th>
+          <th class="num">Likes</th>
+          <th class="num">Status</th>
+        </tr>
+      </thead>
+      <tbody id="reqBody"></tbody>
+    </table>
   </section>
 
   <footer class="foot">
     <span id="footLeft">Generated with youtube-comments-skill</span>
-    <span>Unaffiliated with YouTube · Real public comment data</span>
+    <span>Unaffiliated with YouTube · Public comment data</span>
   </footer>
 </article>
 
-<!-- Fill in this JSON with real comment data (valid JSON; write any "<" inside strings as \u003c).
-     Parsed strictly as data; all strings are rendered via textContent. Never fabricate usernames, metrics, or hearts. -->
+<!-- Populated via `ytcomments render report.json --template infographic.html --out brief.html`.
+     Parsed strictly as data; all strings are rendered via textContent. -->
 <script type="application/json" id="data">
 {
   "title": "Video title",
   "channel": "Channel name",
   "url": "https://www.youtube.com/watch?v=VIDEO_ID",
   "length": 0,
-  "comments": 0,
-  "commentsDownloaded": 0,
-  "commentsAnalyzed": 0,
-  "threads": 0,
-  "creatorReplies": 0,
+  "published": "",
   "fetched": "YYYY-MM-DD",
-  "verdict": "One or two plain sentences summarizing what participating viewers are talking about.",
+  "commentsDownloaded": 0,
+  "threads": 0,
+  "replies": 0,
+  "creatorReplies": 0,
+  "verdict": "Concise summary of what participating viewers are saying.",
+  "callouts": [
+    { "kind": "warn", "label": "Edit feedback", "text": "Actionable finding from comments." }
+  ],
   "themes": [
-    {
-      "name": "Topic name",
-      "comments": 0,
-      "likes": 0,
-      "quote": "Short verbatim comment quote",
-      "quoteLikes": 0,
-      "hearted": false
-    }
+    { "name": "Theme", "comments": 0, "likes": 0, "quote": "Verbatim quote", "quoteLikes": 0 }
   ],
   "top": [
     {
-      "label": "Top comment",
-      "sublabel": "Most liked",
-      "theme": "Topic name",
+      "topic": "Theme",
       "likes": 0,
       "hearted": false,
       "isCreator": false,
-      "text": "Verbatim comment text",
-      "replies": [
-        { "label": "Reply", "likes": 0, "text": "Verbatim reply text" }
-      ]
+      "text": "Verbatim comment",
+      "replies": [ { "isCreator": false, "likes": 0, "text": "Verbatim reply" } ]
     }
   ],
   "moments": [
-    { "time": "0:00", "seconds": 0, "mentions": 0, "quote": "Short quoted phrase or moment" }
+    { "time": "0:00", "seconds": 0, "mentions": 1, "likes": 0, "quote": "Verbatim reaction" }
   ],
   "requests": [
-    { "text": "Audience request", "likes": 0 }
+    { "text": "Requested video or topic", "mentions": 1, "likes": 0, "status": "Open" }
   ]
 }
 </script>
@@ -685,15 +641,15 @@
   const num = v => Math.max(0, Number(v) || 0);
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text != null) node.textContent = String(text);
-    return node;
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = String(text);
+    return n;
   };
   const svgEl = (tag, attrs = {}) => {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-    return node;
+    const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    return n;
   };
   const fmt = v => num(v).toLocaleString();
   const short = v => {
@@ -707,15 +663,15 @@
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     const s = secs % 60;
-    const pad = x => String(x).padStart(2, "0");
-    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+    const p = x => String(x).padStart(2, "0");
+    return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`;
   };
 
-  const urlMatch = String(DATA.url || "").match(/^https:\/\/(?:www\.)?youtube\.com\/watch\?v=([\w-]{11})$/);
-  const safeBase = urlMatch ? `https://www.youtube.com/watch?v=${urlMatch[1]}` : null;
+  // Accept both https://youtube.com/watch?v=... and bare youtube.com/watch?v=...
+  const urlMatch = String(DATA.url || "").match(/^(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?v=([\w-]{11})$/);
   const videoId = urlMatch ? urlMatch[1] : null;
-
-  const makeLink = (node, secs) => {
+  const safeBase = videoId ? `https://www.youtube.com/watch?v=${videoId}` : null;
+  const link = (node, secs) => {
     if (safeBase) {
       node.href = secs != null ? `${safeBase}&t=${Math.round(num(secs))}s` : safeBase;
       node.target = "_blank";
@@ -724,298 +680,224 @@
     return node;
   };
 
-  const thumbIcon = (down = false) => {
-    const s = svgEl("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
-    if (down) {
-      s.append(svgEl("path", { d: "M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z" }));
-      s.append(svgEl("path", { d: "M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" }));
-    } else {
-      s.append(svgEl("path", { d: "M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z" }));
-      s.append(svgEl("path", { d: "M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" }));
-    }
+  const thumbUpSvg = () => {
+    const s = svgEl("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
+    s.append(svgEl("path", { d: "M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z" }));
+    s.append(svgEl("path", { d: "M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" }));
     return s;
   };
-
-  const heartIcon = () => {
-    const s = svgEl("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true" });
+  const heartSvg = () => {
+    const s = svgEl("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "currentColor", class: "heart-icon", "aria-hidden": "true" });
     s.append(svgEl("path", { d: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" }));
     return s;
   };
 
-  const avatarIcon = (color) => {
-    const wrap = el("div", "avatar");
-    wrap.style.background = color;
-    const s = svgEl("svg", { width: "60%", height: "60%", viewBox: "0 0 24 24", fill: "rgba(255,255,255,0.88)", "aria-hidden": "true" });
-    s.append(svgEl("circle", { cx: 12, cy: 8, r: 4 }));
-    s.append(svgEl("path", { d: "M4 20c0-4 3.6-6 8-6s8 2 8 6" }));
-    wrap.append(s);
-    return wrap;
-  };
+  // Header
+  document.title = (DATA.title ? DATA.title + " · " : "") + "Audience Brief";
+  if (DATA.published) $("pubDate").textContent = "Published " + DATA.published;
+  if (DATA.fetched) $("fetchedDate").textContent = "Fetched " + DATA.fetched;
 
-  // Header & video strip
-  if (DATA.fetched) $("fetchedDate").textContent = DATA.fetched;
-  document.title = (DATA.title ? DATA.title + " · " : "") + "Audience Intelligence";
-
-  const thumbLink = $("thumbLink");
-  if (safeBase) makeLink(thumbLink);
-  else thumbLink.removeAttribute("href");
-
-  const img = $("thumbImg");
-  const fallback = $("thumbFallback");
-  const showFallback = () => { img.style.display = "none"; fallback.style.display = "flex"; };
+  const tl = $("thumbLink");
+  if (safeBase) link(tl); else tl.removeAttribute("href");
+  const img = $("thumbImg"), fb = $("thumbFallback");
+  const showFb = () => { img.style.display = "none"; fb.style.display = "flex"; };
   if (videoId) {
     img.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
     img.alt = DATA.title || "Video thumbnail";
-    img.onerror = showFallback;
-  } else {
-    showFallback();
-  }
+    img.onerror = showFb;
+  } else showFb();
 
   const videoLen = num(DATA.length);
   if (videoLen > 0) {
-    const db = $("durationBadge");
+    const db = $("durBadge");
     db.textContent = fmtTime(videoLen);
     db.style.display = "inline-block";
   }
 
-  const titleEl = $("videoTitle");
-  if (safeBase) {
-    const a = makeLink(el("a", null, DATA.title || "Untitled video"));
-    titleEl.append(a);
-  } else {
-    titleEl.textContent = DATA.title || "Untitled video";
-  }
-  $("videoChannel").textContent = DATA.channel || "";
+  const vt = $("vtitle");
+  if (safeBase) vt.append(link(el("a", null, DATA.title || "Untitled video")));
+  else vt.textContent = DATA.title || "Untitled video";
+  $("vchannel").textContent = DATA.channel || "";
 
   const downloaded = num(DATA.commentsDownloaded || DATA.comments);
-  const analyzed = num(DATA.commentsAnalyzed || DATA.comments);
   const threads = num(DATA.threads);
+  const replies = num(DATA.replies);
+  const creatorReplies = num(DATA.creatorReplies);
   const themes = list(DATA.themes);
-  const themedTotal = num(DATA.commentsThemed) || themes.reduce((acc, t) => acc + num(t.comments), 0);
+  const themedTotal = num(DATA.commentsThemed) || themes.reduce((a, t) => a + num(t.comments), 0);
 
-  const funnelParts = [];
-  if (downloaded > 0) funnelParts.push([fmt(downloaded), "downloaded"]);
-  if (analyzed > 0 && analyzed !== downloaded) funnelParts.push([fmt(analyzed), "analyzed"]);
-  if (threads > 0) funnelParts.push([fmt(threads), "threads"]);
-  if (themedTotal > 0 && themes.length > 0) funnelParts.push([fmt(themedTotal), `matched to ${themes.length} topics`]);
-  if (num(DATA.creatorReplies) > 0) funnelParts.push([fmt(DATA.creatorReplies), num(DATA.creatorReplies) === 1 ? "creator reply" : "creator replies"]);
-
-  funnelParts.forEach(([val, lbl], idx) => {
-    if (idx > 0) $("funnelLine").append(el("span", "dot-sep", "·"));
-    const span = el("span");
-    span.append(el("strong", null, val), document.createTextNode(" " + lbl));
-    $("funnelLine").append(span);
+  const stats = [];
+  if (downloaded > 0) stats.push([fmt(downloaded), "comments downloaded"]);
+  if (threads > 0) stats.push([fmt(threads), "threads"]);
+  if (replies > 0) stats.push([fmt(replies), "replies"]);
+  if (creatorReplies > 0) stats.push([fmt(creatorReplies), creatorReplies === 1 ? "creator reply" : "creator replies"]);
+  stats.forEach(([v, lbl], i) => {
+    if (i > 0) $("statsRow").append(el("span", "sep", "·"));
+    const sp = el("span");
+    sp.append(el("strong", null, v), document.createTextNode(" " + lbl));
+    $("statsRow").append(sp);
   });
 
-  // Verdict
-  if (DATA.verdict) {
-    $("verdict").textContent = DATA.verdict;
+  // Summary & Callouts
+  if (DATA.verdict) $("verdict").textContent = DATA.verdict;
+  const callouts = list(DATA.callouts);
+  if (callouts.length) {
+    callouts.forEach(c => {
+      const box = el("div", "callout " + (c.kind || ""));
+      box.append(el("div", "callout-tag", c.label || "Finding"), el("div", "callout-body", c.text || ""));
+      $("callouts").append(box);
+    });
   } else {
-    $("aiBox").remove();
+    $("callouts").remove();
   }
+  if (!DATA.verdict && !callouts.length) $("summarySection").remove();
 
-  // Comments + Topic chips
+  // Evidence + Interactive Topic Chips (ALL themes included, never silently truncated)
   const topComments = list(DATA.top);
-  const palette = ["#2d5f5d", "#5e4b8b", "#3d5a80", "#7c4d3a", "#4a6b53", "#6b4c6e"];
   let activeTopic = "ALL";
 
-  const renderComment = (c, idx, isReply = false) => {
-    const row = el("div", isReply ? "reply" : "comment");
-    const color = c.isCreator ? "#ff0033" : palette[idx % palette.length];
-    row.append(avatarIcon(color));
-
-    const body = el("div", "comment-body");
-    const head = el("div", "comment-head");
-    if (c.isCreator) {
-      head.append(el("span", "creator-pill", c.label || DATA.channel || "Creator"));
-    } else if (c.label) {
-      head.append(el("span", "comment-label", c.label));
-    }
-    if (c.sublabel) {
-      if (head.childNodes.length) head.append(el("span", "dot-sep", "·"));
-      head.append(el("span", "comment-sub", c.sublabel));
-    }
-    if (head.childNodes.length) body.append(head);
-
-    body.append(el("p", "comment-text", c.text || ""));
-
-    const actions = el("div", "comment-actions");
-    const likeSpan = el("span", "action-item");
-    likeSpan.append(thumbIcon(false), el("span", null, short(c.likes)));
-    actions.append(likeSpan);
-
-    const dislikeSpan = el("span", "action-item");
-    dislikeSpan.style.opacity = "0.55";
-    dislikeSpan.append(thumbIcon(true));
-    actions.append(dislikeSpan);
-
-    if (c.hearted) {
-      const h = el("span", "heart-badge");
-      h.title = "Hearted by creator";
-      h.append(heartIcon(), el("span", null, "Creator heart"));
-      actions.append(h);
-    }
-    body.append(actions);
-
-    const replies = list(c.replies);
-    if (!isReply && replies.length) {
-      const repBox = el("div", "replies");
-      replies.forEach((r, rIdx) => repBox.append(renderComment(r, idx + rIdx + 2, true)));
-      body.append(repBox);
-    }
-
-    row.append(body);
-    return row;
-  };
-
-  const renderComments = () => {
-    const box = $("commentsList");
+  const renderEvidence = () => {
+    const box = $("evidenceList");
     box.textContent = "";
     const filtered = activeTopic === "ALL"
       ? topComments
-      : topComments.filter(c => (c.theme || "").toLowerCase() === activeTopic.toLowerCase());
+      : topComments.filter(c => (c.topic || c.theme || "").toLowerCase() === activeTopic.toLowerCase());
 
-    const itemsToShow = filtered.length ? filtered : (activeTopic === "ALL" ? [] : themes
+    const items = filtered.length ? filtered : themes
       .filter(t => t.name.toLowerCase() === activeTopic.toLowerCase() && t.quote)
-      .map(t => ({ label: t.name, sublabel: "Supporting quote", likes: t.quoteLikes || 0, hearted: !!t.hearted, text: t.quote })));
+      .map(t => ({ topic: t.name, likes: t.quoteLikes || 0, text: t.quote }));
 
-    itemsToShow.forEach((c, idx) => box.append(renderComment(c, idx, false)));
+    items.forEach(c => {
+      const card = el("div", "ev-card");
+      const meta = el("div", "ev-meta");
+      const tags = el("div", "ev-tags");
+      if (c.isCreator) tags.append(el("span", "creator-badge", DATA.channel || "Creator"));
+      if (c.topic || c.theme || c.label) tags.append(el("span", "ev-topic", c.topic || c.theme || c.label));
+      meta.append(tags);
 
-    document.querySelectorAll(".topic-row").forEach(row => {
+      const metrics = el("div", "ev-metrics");
+      const lk = el("span", "metric-item");
+      lk.append(thumbUpSvg(), el("span", null, short(c.likes)));
+      metrics.append(lk);
+      if (c.hearted) {
+        const h = el("span", "metric-item");
+        h.title = "Hearted by creator";
+        h.append(heartSvg());
+        metrics.append(h);
+      }
+      meta.append(metrics);
+      card.append(meta, el("p", "ev-text", c.text || ""));
+
+      const reps = list(c.replies);
+      if (reps.length) {
+        const rbox = el("div", "ev-replies");
+        reps.forEach(r => {
+          const rrow = el("div", "ev-reply");
+          const rtxt = el("span", "ev-reply-text");
+          if (r.isCreator) {
+            rtxt.append(el("span", "creator-badge", DATA.channel || "Creator"), document.createTextNode(" "));
+          }
+          rtxt.append(document.createTextNode(r.text || ""));
+          rrow.append(rtxt, el("span", "ev-reply-likes", short(r.likes) + " likes"));
+          rbox.append(rrow);
+        });
+        card.append(rbox);
+      }
+      box.append(card);
+    });
+
+    document.querySelectorAll(".theme-row").forEach(row => {
       const name = row.dataset.topic || "";
       row.classList.toggle("dim", activeTopic !== "ALL" && name.toLowerCase() !== activeTopic.toLowerCase());
     });
   };
 
-  // Build chips (keep to one clean horizontal row: All topics + top 5 themes)
-  const chipsWrap = $("topicChips");
   if (themes.length) {
-    const chipNames = ["All topics", ...themes.slice(0, 5).map(t => t.name)];
-    chipNames.forEach((label, idx) => {
-      const btn = el("button", "chip" + (idx === 0 ? " active" : ""), label);
+    const chipsWrap = $("topicChips");
+    ["All topics", ...themes.map(t => t.name)].forEach((name, idx) => {
+      const btn = el("button", "chip" + (idx === 0 ? " active" : ""), name);
       btn.type = "button";
       btn.setAttribute("role", "tab");
       btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
       btn.addEventListener("click", () => {
-        activeTopic = idx === 0 ? "ALL" : label;
+        activeTopic = idx === 0 ? "ALL" : name;
         chipsWrap.querySelectorAll(".chip").forEach(b => {
           const on = b === btn;
           b.classList.toggle("active", on);
           b.setAttribute("aria-selected", on ? "true" : "false");
         });
-        renderComments();
+        renderEvidence();
       });
       chipsWrap.append(btn);
     });
   } else {
-    chipsWrap.remove();
+    $("topicChips").remove();
   }
 
-  // Ranked topics
+  // Themes
   if (themes.length) {
     if (downloaded > 0 && themedTotal > 0) {
-      $("topicsNote").textContent = `${fmt(themedTotal)} of ${fmt(downloaded)} comments matched · bar = frequency`;
+      const other = Math.max(0, downloaded - themedTotal);
+      $("topicsNote").textContent = `${fmt(themedTotal)} matched to ${themes.length} themes · ${fmt(other)} short reactions/other`;
     } else {
       $("topicsNote").textContent = "Bar = comment frequency · likes = engagement";
     }
     const maxC = Math.max(1, ...themes.map(t => num(t.comments)));
     themes.forEach(t => {
-      const row = el("div", "topic-row");
+      const row = el("div", "theme-row");
       row.dataset.topic = t.name || "";
-
-      const top = el("div", "topic-top");
-      top.append(el("span", "topic-name", t.name || "Topic"));
-
-      const counts = el("span", "topic-counts");
-      counts.append(el("strong", null, fmt(t.comments) + " comments"));
-      if (num(t.likes) > 0) {
-        counts.append(document.createTextNode(" · " + short(t.likes) + " likes"));
-      }
-      top.append(counts);
-
+      const top = el("div", "theme-top");
+      top.append(el("span", "theme-name", t.name || "Theme"));
+      const nums = el("span", "theme-nums");
+      nums.append(el("strong", null, fmt(t.comments) + " comments"));
+      if (num(t.likes) > 0) nums.append(document.createTextNode(" · " + short(t.likes) + " likes"));
+      top.append(nums);
       const track = el("div", "bar-track");
       const fill = el("div", "bar-fill");
-      fill.style.width = Math.max(2, Math.round(100 * num(t.comments) / maxC)) + "%";
+      fill.style.width = Math.max(3, Math.round(100 * num(t.comments) / maxC)) + "%";
       track.append(fill);
-
       row.append(top, track);
       if (t.quote) {
-        const qText = `“${t.quote}”` + (num(t.quoteLikes) > 0 ? ` · ${short(t.quoteLikes)} likes` : "");
-        row.append(el("div", "topic-quote", qText));
+        row.append(el("div", "theme-quote", `“${t.quote}”` + (num(t.quoteLikes) > 0 ? ` · ${short(t.quoteLikes)} likes` : "")));
       }
-      $("topicsList").append(row);
+      $("themesList").append(row);
     });
   } else {
     $("topicsSection").remove();
   }
 
-  renderComments();
+  renderEvidence();
 
-  // Most quoted moments + YouTube scrubber with real timestamp heatmap
+  // Aspect-ratio-safe Timeline & Moments
   const moments = list(DATA.moments);
   if (moments.length) {
     const effectiveLen = videoLen || Math.max(1, ...moments.map(m => num(m.seconds)));
-    const svg = $("heatmapSvg");
-    const W = 720, railY = 44, maxBarH = 34;
-    const bins = 48;
-    const counts = new Array(bins).fill(0);
-
-    // Map real timestamp mention counts into timeline bins (no fabricated bars)
+    const maxM = Math.max(1, ...moments.map(m => Math.max(1, num(m.mentions))));
+    const trackArea = $("trackArea");
     moments.forEach(m => {
-      const ratio = Math.min(1, Math.max(0, num(m.seconds) / effectiveLen));
-      const idx = Math.min(bins - 1, Math.round(ratio * (bins - 1)));
-      counts[idx] += Math.max(1, num(m.mentions));
+      const pct = Math.min(99, Math.max(1, (num(m.seconds) / effectiveLen) * 100));
+      const size = 10 + Math.round(6 * (Math.max(1, num(m.mentions)) / maxM));
+      const dot = link(el(safeBase ? "a" : "span", "track-dot"), m.seconds);
+      dot.style.left = pct.toFixed(2) + "%";
+      dot.style.width = size + "px";
+      dot.style.height = size + "px";
+      dot.title = `${m.time || fmtTime(m.seconds)} · ${m.quote || ""}`;
+      trackArea.append(dot);
     });
-    const maxBin = Math.max(1, ...counts);
-    const barGap = 4;
-    const barW = (W - barGap * (bins - 1)) / bins;
-
-    // Draw real mention density bars (subtle baseline ticks for quiet bins, proportional bars for mentioned bins)
-    for (let i = 0; i < bins; i++) {
-      const x = i * (barW + barGap);
-      const hasHits = counts[i] > 0;
-      const ratio = counts[i] / maxBin;
-      const h = hasHits ? (maxBin === 1 ? 20 : Math.max(8, Math.round(ratio * maxBarH))) : 4;
-      const y = railY - 4 - h;
-      svg.append(svgEl("rect", {
-        x: x.toFixed(1),
-        y: y.toFixed(1),
-        width: barW.toFixed(1),
-        height: h,
-        rx: 2,
-        fill: hasHits ? "var(--heat-hot)" : "var(--heat-base)",
-        opacity: hasHits ? "0.9" : "0.6"
-      }));
-    }
-
-    // YouTube red playback rail
-    svg.append(svgEl("rect", { x: 0, y: railY, width: W, height: 4, rx: 2, fill: "var(--yt-red)" }));
-
-    // Scrubber dots at each real quoted moment
-    const maxM = Math.max(1, ...moments.map(m => num(m.mentions)));
-    moments.forEach(m => {
-      const ratio = Math.min(1, Math.max(0, num(m.seconds) / effectiveLen));
-      const cx = Math.max(7, Math.min(W - 7, ratio * W));
-      const r = 5 + Math.round(3 * (num(m.mentions) / maxM));
-      svg.append(svgEl("circle", { cx: cx.toFixed(1), cy: railY + 2, r, fill: "var(--yt-red)" }));
-    });
-
-    // Time labels under rail (start, middle, end)
-    const labels = $("scrubberLabels");
-    labels.append(
+    $("trackAxis").append(
       el("span", null, "0:00"),
       el("span", null, fmtTime(Math.round(effectiveLen / 2))),
       el("span", null, fmtTime(effectiveLen))
     );
-
-    // Clickable timestamp rows
     moments.forEach(m => {
       const row = el("div", "moment-row");
-      const tsNode = makeLink(el(safeBase ? "a" : "span", "ts-link", m.time || fmtTime(m.seconds)), m.seconds);
       row.append(
-        tsNode,
+        link(el(safeBase ? "a" : "span", "ts-link", m.time || fmtTime(m.seconds)), m.seconds),
         el("span", "moment-quote", m.quote || ""),
-        el("span", "moment-mentions", `${fmt(m.mentions)} ${num(m.mentions) === 1 ? "mention" : "mentions"}`)
+        el("span", "moment-stat", [
+          num(m.mentions) > 0 ? `${fmt(m.mentions)} ${num(m.mentions) === 1 ? "mention" : "mentions"}` : "",
+          num(m.likes) > 0 ? `${short(m.likes)} likes` : ""
+        ].filter(Boolean).join(" · "))
       );
       $("momentsList").append(row);
     });
@@ -1023,24 +905,28 @@
     $("momentsSection").remove();
   }
 
-  // Audience requests
+  // Ranked Requests Table
   const reqs = list(DATA.requests);
   if (reqs.length) {
     reqs.forEach(r => {
-      const chip = el("span", "req-chip");
-      chip.append(el("span", null, r.text || ""));
-      if (num(r.likes) > 0) {
-        const lk = el("span", "req-likes");
-        lk.append(thumbIcon(false), el("span", null, short(r.likes)));
-        chip.append(lk);
-      }
-      $("requestsList").append(chip);
+      const tr = document.createElement("tr");
+      tr.append(
+        el("td", null, r.text || ""),
+        el("td", "num", num(r.mentions) > 0 ? fmt(r.mentions) : "—"),
+        el("td", "num", num(r.likes) > 0 ? short(r.likes) : "—")
+      );
+      const stTd = el("td", "num");
+      const stText = r.status || "Open";
+      const cls = /confirm|yes|replied/i.test(stText) ? "confirmed" : /open|unanswered/i.test(stText) ? "open" : "";
+      stTd.append(el("span", "status-pill " + cls, stText));
+      tr.append(stTd);
+      $("reqBody").append(tr);
     });
   } else {
     $("requestsSection").remove();
   }
 
-  $("footLeft").textContent = "Generated with youtube-comments-skill" + (DATA.fetched ? ` · Fetched ${DATA.fetched}` : "");
+  $("footLeft").textContent = "Generated with youtube-comments-skill" + (DATA.fetched ? ` · ${DATA.fetched}` : "");
 })();
 </script>
 </body>

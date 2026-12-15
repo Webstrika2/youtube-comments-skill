@@ -1,8 +1,8 @@
 [package]
 name = "ytcomments"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Download public YouTube comments as AI-ready text, Markdown notes or JSONL. No API key, no login."
+description = "Download and analyze public YouTube comments as AI-ready text, Obsidian notes, CSV, editor markers, JSONL or HTML briefs. No API key, no login."
 license = "MIT"
 readme = "README.md"
 keywords = ["youtube", "comments", "llm", "obsidian", "cli"]
